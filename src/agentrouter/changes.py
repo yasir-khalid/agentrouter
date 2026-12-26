@@ -206,6 +206,9 @@ class Changes:
             if new and q.fact and unused and (option := q.match(new)):
                 self.deliver(task, option)
                 return
+            if new and q.fact == name and unused and not q.options:
+                self.deliver(task, new)  # a second try at an answer the agent did not accept
+                return
 
         if name not in known and name not in {n for n, _ in used}:
             pairs = {(n, v) for n, v in {*known.items(), *used} if norm(v) == norm(action.old_value)}
@@ -327,6 +330,8 @@ class Changes:
             made[key] = self.add(
                 agent_id=parent.agent_id,
                 request=request,
-                uses_facts=dict(parent.uses_facts),
+                # A standalone request names what it is about. A fact it does not mention may contradict
+                # it ("and the other one?"). If the agent does need it, the ledger still has it.
+                uses_facts={k: v for k, v in parent.uses_facts.items() if contains(request, v)},
                 follow_up_to=parent_id,
             )

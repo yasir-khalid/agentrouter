@@ -6,7 +6,7 @@ url: http://127.0.0.1:8101
 status: active
 use_when: >-
   Client summaries, background and meeting preparation: who a client is, its relationship manager,
-  facilities and next meeting. Also drafts notes and updates to a client from facts supplied to it.
+  facilities and next meeting. Also drafts notes and updates to a client from facts supplied to it, one note to one client per request.
 not_for:
   - Status, holds or dates of a payment
   - Letters of credit

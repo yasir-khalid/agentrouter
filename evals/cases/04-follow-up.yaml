@@ -12,8 +12,8 @@ cases:
             - steps:
                 - [client-briefing, "Give a briefing on Northwind."]
                 - [payments, "Why is payment P-944 on hold?"]
-      - user: Since when?
-        expect: {called: [payments], references: [payments], includes: ["2026-11-23"], requests: {payments: {includes: ["P-944"]}}}
+      - user: Since when has it been stuck?
+        expect: {follow_up: payments, includes: ["2026-11-23"], requests: {payments: {includes: ["P-944"]}}}
         judge: [standalone]
         ideal: {interpret: [{follow_up: T2, text: "Since when is P-944 on hold?", requests: {T2: "Since when has payment P-944 been on hold?"}}]}
   - id: follow-both-again
@@ -85,7 +85,7 @@ cases:
         expect: {called: [payments]}
         ideal: {plans: [{steps: [[payments, "Why is payment P-944 on hold?"]]}]}
       - user: When was it put on hold?
-        expect: {called: [payments], references: [payments], requests: {payments: {includes: ["P-944"]}}, includes: ["2026-11-23"]}
+        expect: {follow_up: payments, requests: {payments: {includes: ["P-944"]}}, includes: ["2026-11-23"]}
         judge: [standalone]
         ideal: {interpret: [{follow_up: T1, requests: {T1: "When was payment P-944 put on hold?"}}]}
   - id: follow-pronoun-other-one

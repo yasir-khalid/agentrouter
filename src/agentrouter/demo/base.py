@@ -87,7 +87,9 @@ class Asked:
 
     def ids(self, prefix: str) -> list[str]:
         """Ids like P-881, from the request first, then from what it builds on."""
-        for text in (self.words, " ".join(json.dumps(r) for r in self.results), self.earlier):
+        # An entity named now ("and Acme HK?") outweighs an id from the task this one follows up.
+        earlier = "" if self.entities() else self.earlier
+        for text in (self.words, " ".join(json.dumps(r) for r in self.results), earlier):
             found = re.findall(rf"\b{prefix}-\d+\b", text, re.IGNORECASE)
             if found:
                 return list(dict.fromkeys(f.upper() for f in found))

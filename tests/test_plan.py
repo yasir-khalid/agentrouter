@@ -65,6 +65,24 @@ async def test_second_bad_plan_fails_politely_and_calls_nobody(hub, models):
     assert not hub.faults.calls and not (await hub.ledger()).tasks
 
 
+async def test_one_fact_name_with_several_values_is_not_an_agreed_fact(hub, models):
+    from agentrouter.models import Plan, StatedFact
+
+    several = [StatedFact(name="client_entity", value=v) for v in ("Acme UK", "Globex DE")]
+    models.will(
+        "planner",
+        Plan(
+            steps=[
+                step("s1", "payments", "Payment status of Acme UK and Globex DE?", facts=["client_entity"])
+            ],
+            facts=several,
+        ),
+    )
+    reply = await hub.say("payment status of Acme UK and Globex DE?")
+    assert "P-881" in reply.text and "P-915" in reply.text
+    assert not (await hub.ledger()).facts
+
+
 async def test_limit_is_reported_to_the_user(hub, models):
     models.plan(step("s1", "liquidity", "Our GBP cash position?"), deferred=["screening for all clients"])
     reply = await hub.say("lots of things")
@@ -87,6 +105,7 @@ async def test_greeting_and_not_covered_call_nobody(hub, models):
         "Not covered by any available agent: the weather in Leeds"
         in (await hub.say("weather?", conversation="b")).text
     )
-    models.plan()
-    assert "Not covered" in (await hub.say("sing", conversation="c")).text
+    models.plan().plan(not_covered=["a song"])  # an empty plan is not an answer: it gets the repair attempt
+    assert "a song" in (await hub.say("sing", conversation="c")).text
+    assert "the plan is empty" in models.prompts[-1][2]
     assert not hub.faults.calls

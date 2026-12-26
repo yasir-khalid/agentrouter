@@ -31,7 +31,10 @@ async def run_suite(
     loaded, errors = load_cases(directory)
     if errors:
         raise ModelError("The eval files have errors; run `agentrouter eval validate` first.")
-    chosen = [(f, c) for f, c in loaded if not only or only in c.id or only in f or only in c.tags]
+    wanted = [w.strip() for w in only.split(",") if w.strip()]
+    chosen = [
+        (f, c) for f, c in loaded if not wanted or any(w in c.id or w in f or w in c.tags for w in wanted)
+    ]
     if not chosen:
         raise ModelError(f"No case matches {only!r}.")
     make_models = make_models or (lambda: LangChainModels(settings))

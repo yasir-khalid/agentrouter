@@ -98,6 +98,22 @@ async def test_each_kind_of_mistake_is_caught():
     assert "stale" in await problems("fix-back-again", forgets_the_fact)
 
 
+async def test_a_follow_up_may_be_answered_from_the_ledger_but_not_by_someone_else():
+    def from_stored(c):
+        c.turns[1].ideal.interpret[0].stored = True
+
+    def wrong_owner(c):
+        c.turns[1].ideal.interpret[0].follow_up = "T1"
+        c.turns[1].ideal.interpret[0].requests = {"T1": "Since when has P-944 been on hold?"}
+
+    # The first answer has no date, so answering from it is caught by the text check, not by the route.
+    found = await problems("follow-one-of-two", from_stored)
+    assert "2026-11-23" in found and "called" not in found
+    assert "expected payments or an answer from stored results" in await problems(
+        "follow-one-of-two", wrong_owner
+    )
+
+
 def test_validation_reports_what_is_wrong(tmp_path):
     import shutil
 

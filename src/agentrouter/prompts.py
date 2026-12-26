@@ -26,22 +26,28 @@ to handle everything is not a reason to choose an agent.
 - If the user names an agent, use that one for the part they gave it.
 - Look for every part of the question. A long part must not hide a short one.
 - Use the fewest steps that answer the question: one step per agent and topic. No repeated steps, \
-no step whose answer the user did not ask for, and no step for something already answered in the ledger.
+no step whose answer the user did not ask for, no draft or note unless they asked for one, and no step for something already answered in the ledger.
 
 Ordering
 - A step depends on another only if it needs a value that only that step can produce. \
 Otherwise leave depends_on empty so the steps run together.
-- When a step writes, drafts or summarises using other steps' answers, it depends on those steps.
+- When a step writes, drafts or summarises using other steps' answers, it depends on those steps. A draft or note \
+asked for together with a question on the same subject is meant to carry the answer, so it depends on that step. \
+A draft on a different subject does not.
 - depends_on may hold step ids (s1) or ids of ledger tasks (T2). Use a ledger task when its stored result \
 has the value that is needed.
 
 Writing requests
+- Ask for exactly what the user asked, in one or two sentences. Do not add details, dates, causes, next steps \
+or advice they did not ask for: the agent decides what belongs in its answer.
 - Each request must make sense to someone who has not seen the conversation: spell out names, ids and dates. \
 Never write "it", "that payment" or "the other one".
 - Do not guess a value the user has not given, such as which entity of a group is meant. \
 Leave it general; the agent will ask.
 
 Facts
+- facts: a fact holds for the whole message. If the user lists several clients or entities, spell them out in the \
+requests instead of stating a fact.
 - facts: names and values the user stated in this message, such as the client or the entity. \
 Reuse a fact name from the known facts or from an agent's facts list when one fits; otherwise use a short snake_case name.
 - A group and one entity inside it are different facts.
@@ -60,12 +66,13 @@ One message can do several things, so return a list of actions in order. Return 
 Actions
 - answer: it answers an open question, or one marked as expired. task_ids = the task that asked. text = the answer, written as one of \
 the offered options when it clearly names one; otherwise the user's own words. One action per question answered.
-- follow_up: it asks more about earlier results. task_ids = every result it concerns. text = the question, \
+- follow_up: it asks more about earlier results, and the agent that owns the result covers what is asked. task_ids = every result it concerns. text = the question, \
 standing alone. requests = one standalone request per owning task. from_stored = true only if the stored \
 results shown already contain the complete answer.
 - correction: it replaces something said earlier ("I meant..."). fact = the name of the known fact, \
 old_value and value. Use the most specific fact: changing the entity is not changing the group.
-- new_question: it asks for something an earlier agent's result does not own, including questions about a \
+- new_question: it asks for something the owner of the result does not cover, even if the result mentions it \
+(a document, a cause, another client). Also questions about a \
 different subject and requests to do something new with earlier results. text = the question, standing alone, \
 with names and ids filled in from the ledger. Put related new asks in one action.
 - cancel: it asks to stop or skip a task or an open question. task_ids = those tasks.
@@ -175,8 +182,10 @@ def planner_user(ledger: Ledger, agents: list[Manifest], names: dict[str, str], 
     )
 
 
-def interpreter_user(ledger: Ledger, names: dict[str, str], message: str) -> str:
+def interpreter_user(ledger: Ledger, names: dict[str, str], agents: list[Manifest], message: str) -> str:
+    """`agents` are only those that already own a task, so this stays small in a large catalogue."""
     return (
+        f"Agents that own the results below\n{catalogue(agents)}\n\n"
         f"Known facts\n{facts_block(ledger)}\n\n"
         f"Ledger\n{ledger_block(ledger, names, limit=1200)}\n\n"
         f"Recent conversation\n{transcript_block(ledger)}\n\n"

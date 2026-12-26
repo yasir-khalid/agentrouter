@@ -70,7 +70,12 @@ def check(want: Expect, seen: Observed) -> list[str]:
         same = [t for t in old if t in _same(old, seen.after) and t.id in {r.id for r in ran}]
         if not same:
             bad.append(f"the paused {agent} task was not resumed with the same A2A ids")
-    for agent in want.references:
+    from_stored = want.follow_up is not None and not ran
+    if want.follow_up and ran and set(agents) != {want.follow_up}:
+        bad.append(
+            f"called {sorted(set(agents))}, expected {want.follow_up} or an answer from stored results"
+        )
+    for agent in [*want.references, *([want.follow_up] if want.follow_up and ran else [])]:
         earlier = {t.a2a_task_id: t.context_id for t in (seen.before.tasks.values() if seen.before else [])}
         good = [
             t
@@ -116,6 +121,8 @@ def check(want: Expect, seen: Observed) -> list[str]:
         if not any(norm(o) in norm(text) for o in options):
             bad.append(f"the reply has none of {options}")
     for agent, rule in want.requests.items():
+        if from_stored:
+            continue
         sent = "\n".join(seen.received.get(agent, []))
         bad += _text(f"what {agent} received", sent, rule.includes, rule.excludes)
     return bad

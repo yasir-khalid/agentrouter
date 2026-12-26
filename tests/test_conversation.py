@@ -208,6 +208,21 @@ async def test_stored_answer_with_an_invented_figure_is_replaced(hub, models):
     assert "9,999.00" not in reply.text and "GBP 2,450,000.00" in reply.text
 
 
+async def test_follow_up_about_another_entity_does_not_inherit_the_old_one(hub, models):
+    """Found with a live model: the request said Acme HK, the inherited fact still said Acme UK."""
+    await start(hub, models, answered=UK)
+    models.hears(act("follow_up", "T2", requests={"T2": "Why is Acme HK's payment stuck?"}))
+    reply = await hub.say("and the other one?")
+    assert "P-902" in reply.text and "P-881" not in reply.text
+    assert (await hub.ledger()).tasks["T3"].uses_facts == {"client": "Acme"}
+
+
+async def test_the_interpreter_sees_what_the_owners_cover_and_no_one_else(hub, models):
+    await start(hub, models, answered=UK)
+    user = models.prompts[-1][2]
+    assert "id: payments" in user and "id: client-briefing" in user and "id: liquidity" not in user
+
+
 async def test_follow_up_on_an_unknown_task_asks_with_choices(hub, models):
     await start(hub, models, answered=UK)
     models.hears(act("follow_up", "T77", text="And the other one?"))
@@ -282,6 +297,27 @@ async def test_correction_that_is_really_the_answer_resumes_the_task(hub, models
     assert "P-902" in (await hub.say("I meant Acme HK")).text
     ledger = await hub.ledger()
     assert set(ledger.tasks) == {"T1", "T2"} and ledger.tasks["T1"].state == TaskState.completed
+
+
+async def test_a_second_try_at_a_refused_answer_reaches_the_agent(hub, models):
+    """Found with a live model: it called "then try B" a correction of the answer the agent had refused."""
+    hub.faults.set("payments", "ask", times=2)
+    models.plan(step("s1", "payments", "Status of payment P-915?"))
+    await hub.say("P-915?")
+    models.hears(act("answer", "T1", text="BR-A"))
+    await hub.say("BR-A")
+    models.hears(act("correction", fact="booking_reference", old_value="BR-A", value="BR-B"))
+    reply = await hub.say("then try BR-B")
+    assert "completed on 2026-11-12" in reply.text and hub.calls("payments")[-1]["text"] == "BR-B"
+
+
+async def test_the_planner_is_told_what_is_already_being_handled(hub, models):
+    await start(hub, models)
+    models.hears(act("answer", "T2", text=UK), act("new_question", text="Our HKD position?"))
+    models.plan(step("s1", "liquidity", "Our HKD cash position?")).will("writer", merged)
+    await hub.say("UK, and our HKD position?")
+    asked = next(user for role, _, user in reversed(models.prompts) if role == "planner")
+    assert "Do not plan these again\n- T2: Why is Acme's payment stuck?" in asked
 
 
 # --- Cancel, unclear, chat ------------------------------------------------------------

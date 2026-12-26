@@ -11,9 +11,12 @@ def validate_plan(
     max_tasks: int,
     max_depth: int,
     excluded: set[str] = frozenset(),
+    required: bool = False,
 ) -> list[str]:
     """Every reason the plan cannot run, phrased so the model can repair it."""
     errors: list[str] = []
+    if required and not (plan.steps or plan.not_covered or plan.deferred or plan.chat_reply.strip()):
+        errors.append("the plan is empty: give steps, or list what no agent covers in not_covered")
     steps = {s.id: s for s in plan.steps}
     if len(steps) != len(plan.steps):
         errors.append("step ids must be unique")

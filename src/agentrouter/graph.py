@@ -213,7 +213,9 @@ class RouterGraph:
 
     async def interpret(self, state: State) -> Command[Literal["apply", "respond"]]:
         ledger, scratch = ledger_of(state), Scratch.model_validate(state["scratch"])
-        user = prompts.interpreter_user(ledger, self.names(ledger), scratch.message)
+        owners = {t.agent_id for t in ledger.tasks.values()}
+        agents = [a for a in self.agents(ledger) if a.id in owners]
+        user = prompts.interpreter_user(ledger, self.names(ledger), agents, scratch.message)
         try:
             out = await self.models.structured("interpreter", prompts.INTERPRETER, user, Interpretation)
         except ModelError as exc:
@@ -224,8 +226,11 @@ class RouterGraph:
             return Command(update=saved(ledger, scratch), goto="respond")
         scratch.actions = out.actions[:8]
         kinds = [a.type for a in scratch.actions]
+        detail = [a.model_dump(mode="json", exclude_defaults=True) for a in scratch.actions]
         return Command(
-            update=saved(ledger, scratch, [self.event(ledger.turn, "interpreted", actions=kinds)]),
+            update=saved(
+                ledger, scratch, [self.event(ledger.turn, "interpreted", actions=kinds, detail=detail)]
+            ),
             goto="apply",
         )
 
@@ -320,6 +325,11 @@ class RouterGraph:
         else:
             asks = "\n".join(f"- {a}" for a in scratch.asks)
             ask = f"User message\n{scratch.message}\n\nPlan this\n{asks}"
+            if scratch.touched:
+                running = "\n".join(
+                    f"- {i}: {ledger.tasks[i].request}" for i in dict.fromkeys(scratch.touched)
+                )
+                ask += f"\n\nThe rest of the message is already being handled. Do not plan these again\n{running}"
             await self._make_plan(ledger, scratch, ask, events)
         if mode == "rejected" and not ledger.ready() and self._wants_need_plan(ledger, scratch):
             scratch.plan_mode = "need"
@@ -345,7 +355,12 @@ class RouterGraph:
         )
         system = prompts.PLANNER.format(**limits)
         user = prompts.planner_user(ledger, agents, self.names(ledger), ask)
-        check = {"agent_ids": {a.id for a in agents}, "excluded": excluded, **limits}
+        check = {
+            "agent_ids": {a.id for a in agents},
+            "excluded": excluded,
+            "required": not optional,
+            **limits,
+        }
         try:
             plan = await self.models.structured("planner", system, user, Plan)
             errors = validate_plan(plan, ledger, **check)
@@ -375,10 +390,16 @@ class RouterGraph:
     def _accept(
         self, ledger: Ledger, scratch: Scratch, plan: Plan, events: list[dict], optional: bool
     ) -> list[str]:
-        for stated in plan.facts:
-            name = re.sub(r"\W+", "_", stated.name.strip().lower()).strip("_")
-            if name and stated.value.strip():
-                ledger.facts[name] = Fact(value=stated.value.strip(), turn=ledger.turn)
+        stated: dict[str, set[str]] = {}
+        for fact in plan.facts:
+            name = re.sub(r"\W+", "_", fact.name.strip().lower()).strip("_")
+            if name and fact.value.strip():
+                stated.setdefault(name, set()).add(fact.value.strip())
+        # "Acme UK, Globex DE and Initech": one name, several values. None of them is *the* agreed one,
+        # and passing the last on would narrow every request to it. The requests spell them out.
+        several = {name for name, found in stated.items() if len({norm(v) for v in found}) > 1}
+        for name in stated.keys() - several:
+            ledger.facts[name] = Fact(value=stated[name].pop(), turn=ledger.turn)
         values = {n: v for t in ledger.ordered() for n, v in t.uses_facts.items()}
         values |= {n: f.value for n, f in ledger.facts.items()}
         ids: dict[str, str] = {}
@@ -389,7 +410,7 @@ class RouterGraph:
                 turn=ledger.turn,
                 agent_id=step.agent_id,
                 request=step.request.strip(),
-                uses_facts={n: values[n] for n in step.uses_facts if n in values},
+                uses_facts={n: values[n] for n in step.uses_facts if n in values and n not in several},
             )
             ledger.tasks[task.id] = task
             ids[step.id] = task.id

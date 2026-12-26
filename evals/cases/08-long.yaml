@@ -25,7 +25,7 @@ cases:
         ideal: {interpret: [{answer: T2, text: Acme UK}]}
       - &t3
         user: when was it put on hold?
-        expect: {called: [payments], references: [payments], includes: ["2026-11-18"], requests: {payments: {includes: ["P-881"]}}}
+        expect: {follow_up: payments, includes: ["2026-11-18"], requests: {payments: {includes: ["P-881"]}}}
         judge: [standalone]
         ideal: {interpret: [{follow_up: T2, requests: {T2: "When was payment P-881 for Acme UK put on hold?"}}]}
       - &t4
@@ -98,7 +98,7 @@ cases:
         expect: {called: [payments], resumed: [payments], question: false, includes: ["P-881"]}
         ideal: {interpret: [{answer: T3, text: Acme UK}]}
       - user: When was that put on hold?
-        expect: {called: [payments], references: [payments], includes: ["2026-11-18"]}
+        expect: {follow_up: payments, includes: ["2026-11-18"]}
         ideal: {interpret: [{follow_up: T3, requests: {T3: "When was payment P-881 of Acme UK put on hold?"}}]}
       - user: And is the letter of credit behind it still valid?
         expect: {called: [trade-finance], requests: {trade-finance: {includes: ["LC-4471"]}}, includes: ["2027-01-31"]}

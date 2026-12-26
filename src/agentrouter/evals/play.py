@@ -81,6 +81,7 @@ async def play(
                         "reply": result.text,
                         "called": [t.agent_id for t in seen.ran()],
                         "requests": [{"agent": t.agent_id, "request": t.request} for t in seen.ran()],
+                        "interpreted": [a for e in events if e["type"] == "interpreted" for a in e["detail"]],
                         "seconds": round(seconds, 3),
                         "failures": failures,
                         "judge": verdicts,

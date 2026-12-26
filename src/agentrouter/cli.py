@@ -171,7 +171,9 @@ def eval_coverage(cases: Path = CASES, to: Path = Path("docs/eval-coverage.md"))
 @eval_app.command("run")
 def eval_run(
     cases: Path = CASES,
-    only: Annotated[str, typer.Option(help="Run cases whose id, file or tag contains this.")] = "",
+    only: Annotated[
+        str, typer.Option(help="Run cases whose id, file or tag contains this. Separate several with commas.")
+    ] = "",
     repeat: Annotated[int, typer.Option(min=1, help="Times to run each case.")] = 3,
     parallel: Annotated[int, typer.Option(min=1, help="Cases to run at once.")] = 4,
     reports: Path = Path("evals/reports"),

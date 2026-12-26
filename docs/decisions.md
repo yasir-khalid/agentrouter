@@ -60,9 +60,25 @@ Calls made while building, with the reason. Newest thinking wins; change them he
   and requires a failure.
 - **Before and after an agent joins** is covered twice: by paired cases, and by `eval run --without <agent>` with `compare`.
 
+## First calibration, 2026-12-26
+
+DeepSeek V4.1 Flash through OpenRouter, for every role including the judge. What the live runs changed:
+
+- **A follow-up keeps only the facts its request mentions.** "And the other one?" was rewritten correctly to Acme HK, but
+  inherited `client_entity = Acme UK`.
+- **One fact name with several values is not a fact.** The last value used to win and narrowed every request to it.
+- **An empty plan gets the repair attempt** instead of being read as "not covered".
+- **A second try at a refused answer goes to the agent that asked**, even if the model calls it a correction.
+- **The interpreter sees what the owners of earlier results cover**, so it can tell a follow-up from a new question.
+- **The planner asks only for what the user asked**, is told what is already being handled, and makes a note depend on a
+  question about the same subject.
+- **Evals:** a follow-up may be answered by its owner or from stored results; the judge sees task states and judges only
+  new requests.
+
 # Known gaps
 
-- **No live model has been used.** Prompts are untested against real models; expect to tune them after the first eval run.
+- **Only a sample has been run live**, on one small model: 67 of 92 cases, 2 to 6 runs each. Padded catalogues, which need
+  an embedding model, and timeouts are among those not run yet.
 - **Postgres has not been run.** The code path exists (`uv sync --extra postgres`). Several router processes on one
   Postgres would also need a shared lock per conversation; today that is not enforced.
 - **Large catalogues need an embedding model.** Without one the planner sees every agent and a warning is logged.

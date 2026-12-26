@@ -29,6 +29,9 @@ class Expect(Strict):
     parallel: list[tuple[str, str]] = Field(default_factory=list)  # ran at the same time
     resumed: list[str] = Field(default_factory=list)  # paused A2A task continued, same task and context id
     references: list[str] = Field(default_factory=list)  # new task, same context, referenceTaskIds set
+    # The owner got a new task that references its earlier one, or nobody was called because the stored
+    # results already held the answer. Pair it with `includes`, which proves the answer is right.
+    follow_up: str | None = None
     stale: list[str] | None = None  # exactly these agents had a task marked stale this turn
     canceled: list[str] = Field(default_factory=list)
     failed: list[str] = Field(default_factory=list)
