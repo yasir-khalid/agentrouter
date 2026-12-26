@@ -126,8 +126,8 @@ async def test_an_agent_that_forgot_the_paused_task_is_asked_afresh(hub, models)
 
 
 async def test_card_pointing_to_another_host_is_refused(hub, models):
-    hub.apps["http://localhost:9999"] = hub.apps["http://localhost:9102"]
-    hub.edit_agent("payments", url="http://localhost:9999")
+    hub.apps["http://127.0.0.1:9999"] = hub.apps["http://127.0.0.1:8102"]
+    hub.edit_agent("payments", url="http://127.0.0.1:9999")
     await hub.restart()
     models.plan(step("s1", "payments", "Status of payment P-915?"))
     assert "different host" in (await hub.say("P-915?")).text

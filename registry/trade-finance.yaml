@@ -2,7 +2,7 @@ id: trade-finance
 name: Trade Finance
 version: 1.0.0
 owner: trade-services
-url: http://localhost:9103
+url: http://127.0.0.1:8103
 status: active
 use_when: >-
   Letters of credit (LCs) and their trade documents: validity, expiry, issuing bank, amount and document

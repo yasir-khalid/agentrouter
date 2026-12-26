@@ -31,12 +31,15 @@ def fail(message: str) -> typer.Exit:
 
 @app.command()
 def agents(host: str = "127.0.0.1") -> None:
-    """Start the five demo A2A agents on ports 9101 to 9105."""
+    """Start the five demo A2A agents on ports 8101 to 8105."""
     from agentrouter.demo.agents import AGENTS
+    from agentrouter.demo.server import busy_ports
     from agentrouter.demo.server import serve as serve_agents
 
+    if busy := busy_ports(host):
+        raise fail(f"Already in use: port {', '.join(map(str, busy))}. Are the demo agents running?")
     for agent_id, (_, port, about, _) in AGENTS.items():
-        out.print(f"  http://localhost:{port}  [bold]{agent_id}[/bold]  {about}")
+        out.print(f"  http://{host}:{port}  [bold]{agent_id}[/bold]  {about}", soft_wrap=True)
     try:
         asyncio.run(serve_agents(host))
     except KeyboardInterrupt:
@@ -109,8 +112,8 @@ def _show(kind: str, data: dict) -> None:
         out.print(f"[red]{escape(data['message'])}[/red]")
     elif kind == "done":
         for earlier in data["recovered"]:
-            out.print(f"\n[dim]Finished after an interruption:[/dim]\n{escape(earlier)}")
-        out.print(f"\n{escape(data['text'])}")
+            out.print(f"\n[dim]Finished after an interruption:[/dim]\n{escape(earlier)}", soft_wrap=True)
+        out.print(f"\n{escape(data['text'].replace('**', ''))}", soft_wrap=True)
 
 
 @registry_app.command("check")

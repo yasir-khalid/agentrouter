@@ -237,12 +237,12 @@ def compliance(asked: Asked) -> Outcome:
 AGENTS = {
     "client-briefing": (
         "Client Briefing",
-        9101,
+        8101,
         "Client summaries, meeting prep and client notes",
         client_briefing,
     ),
-    "payments": ("Payments", 9102, "Payment status, holds and dates", payments),
-    "trade-finance": ("Trade Finance", 9103, "Letters of credit, expiry and discrepancies", trade_finance),
-    "liquidity": ("Liquidity", 9104, "Our cash positions by currency and region", liquidity),
-    "compliance": ("Compliance", 9105, "Screening status and periodic review dates", compliance),
+    "payments": ("Payments", 8102, "Payment status, holds and dates", payments),
+    "trade-finance": ("Trade Finance", 8103, "Letters of credit, expiry and discrepancies", trade_finance),
+    "liquidity": ("Liquidity", 8104, "Our cash positions by currency and region", liquidity),
+    "compliance": ("Compliance", 8105, "Screening status and periodic review dates", compliance),
 }

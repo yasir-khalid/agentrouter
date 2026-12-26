@@ -2,7 +2,7 @@ id: client-briefing
 name: Client Briefing
 version: 1.0.0
 owner: relationship-management
-url: http://localhost:9101
+url: http://127.0.0.1:8101
 status: active
 use_when: >-
   Client summaries, background and meeting preparation: who a client is, its relationship manager,

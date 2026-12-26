@@ -2,7 +2,7 @@ id: payments
 name: Payments
 version: 1.0.0
 owner: payments-operations
-url: http://localhost:9102
+url: http://127.0.0.1:8102
 status: active
 use_when: >-
   A client's individual payments: whether one was sent, is scheduled or is on hold, why it is held,

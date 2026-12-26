@@ -13,7 +13,7 @@ BASE = {
     "name": "FX Rates",
     "version": "1.0.0",
     "owner": "markets",
-    "url": "http://localhost:9102",
+    "url": "http://127.0.0.1:8102",
     "use_when": "Spot and forward exchange rates between two currencies.",
     "not_for": ["Cash positions"],
     "examples": ["What is EUR/USD today?"],
@@ -137,7 +137,7 @@ async def test_a_sixth_agent_is_one_yaml_file(hub, models):
     before = await hub.say("What is EUR/USD?", conversation="old")
     assert "Not covered" in before.text
 
-    url = "http://localhost:9106"
+    url = "http://127.0.0.1:8106"
     hub.apps[url] = build_app(
         "fx-rates", "FX Rates", "rates", url, lambda a: Done("EUR/USD is 1.0850."), hub.faults
     )

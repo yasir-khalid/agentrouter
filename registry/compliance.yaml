@@ -2,7 +2,7 @@ id: compliance
 name: Compliance
 version: 1.0.0
 owner: financial-crime
-url: http://localhost:9105
+url: http://127.0.0.1:8105
 status: active
 use_when: >-
   A client's sanctions and financial crime screening status, and the date its next periodic review is due.
