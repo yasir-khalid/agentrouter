@@ -18,25 +18,17 @@ OUT = Path(__file__).parent.parent / "images"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 SANS = "'Helvetica Neue', Helvetica, Arial, sans-serif"
 MONO = "Menlo, Consolas, monospace"
-THEMES = {
-    "light": {
-        "bg": "#ffffff", "panel": "#f4f6f8", "line": "#c6ced6", "ink": "#17212b", "soft": "#55626e",
-        "model": "#6a4ce2", "model_bg": "#f0edfd", "code": "#1f6fd0", "code_bg": "#e9f2fc",
-        "ask": "#b0186a", "ask_bg": "#fbeaf3", "ok": "#1c7c3c", "ok_bg": "#e7f5eb",
-        "warn": "#c2501c", "warn_bg": "#ffffff", "idle": "#84909b", "idle_bg": "#f1f3f5",
-    },
-    "dark": {
-        "bg": "#0d1117", "panel": "#161b22", "line": "#3a434d", "ink": "#e6edf3", "soft": "#a3adb7",
-        "model": "#a899f5", "model_bg": "#221d3d", "code": "#6cb0f5", "code_bg": "#13273d",
-        "ask": "#f27db8", "ask_bg": "#3a1529", "ok": "#58c47a", "ok_bg": "#12301d",
-        "warn": "#f0935f", "warn_bg": "#0d1117", "idle": "#7d8893", "idle_bg": "#1a2027",
-    },
+COLORS = {
+    "bg": "#ffffff", "panel": "#f4f6f8", "line": "#c6ced6", "ink": "#17212b", "soft": "#55626e",
+    "model": "#6a4ce2", "model_bg": "#f0edfd", "code": "#1f6fd0", "code_bg": "#e9f2fc",
+    "ask": "#b0186a", "ask_bg": "#fbeaf3", "ok": "#1c7c3c", "ok_bg": "#e7f5eb",
+    "warn": "#c2501c", "warn_bg": "#ffffff", "idle": "#84909b", "idle_bg": "#f1f3f5",
 }  # fmt: skip
 
 
 class Figure:
-    def __init__(self, width: int, height: int, theme: str):
-        self.w, self.h, self.c, self.parts = width, height, THEMES[theme], []
+    def __init__(self, width: int, height: int):
+        self.w, self.h, self.c, self.parts = width, height, COLORS, []
 
     def text(self, x, y, text, size=17, color="ink", weight=400, anchor="start", mono=False, gap=1.35):
         for n, line in enumerate(text.split("\n")):
@@ -135,8 +127,8 @@ def toward(a, b, distance):
 # --- The figures ----------------------------------------------------------------------
 
 
-def overview(t):
-    f = Figure(1200, 690, t)
+def overview():
+    f = Figure(1200, 690)
     f.title(
         "One front door to many agents",
         "You ask once. The router finds the agents, runs them, and keeps track of who said what.",
@@ -203,8 +195,8 @@ def overview(t):
     return f
 
 
-def turn(t):
-    f = Figure(1200, 590, t)
+def turn():
+    f = Figure(1200, 590)
     f.title(
         "What happens to one message",
         "A model proposes. Code checks each proposal, picks what runs next, and saves as it goes.",
@@ -264,8 +256,8 @@ def turn(t):
     return f
 
 
-def conversation(t):
-    f = Figure(1200, 800, t)
+def conversation():
+    f = Figure(1200, 800)
     f.title(
         "Four messages, three agents, five tasks",
         "The ledger knows which task each message belongs to, so answers and follow-ups reach the agent they are for.",
@@ -322,8 +314,8 @@ def conversation(t):
     return f
 
 
-def correction(t):
-    f = Figure(1200, 600, t)
+def correction():
+    f = Figure(1200, 600)
     f.title(
         "“Sorry, I meant Acme HK”",
         "Every task records the facts it used, so a correction reruns only what the old fact touched.",
@@ -357,8 +349,8 @@ def correction(t):
     return f
 
 
-def testing(t):
-    f = Figure(1200, 680, t)
+def testing():
+    f = Figure(1200, 680)
     f.title(
         "Three layers of testing",
         "The router and the A2A agents are the real ones every time. Only the model changes.",
@@ -426,8 +418,8 @@ GROUPS = [  # name, what it covers, cases, cases that missed a run in the first 
 ]
 
 
-def evals(t):
-    f = Figure(1200, 830, t)
+def evals():
+    f = Figure(1200, 830)
     total, missed = sum(g[2] for g in GROUPS), sum(g[3] for g in GROUPS)
     f.title(
         f"What the {total} eval cases test",
@@ -477,8 +469,8 @@ def evals(t):
     return f
 
 
-def states(t):
-    f = Figure(1200, 470, t)
+def states():
+    f = Figure(1200, 470)
     f.title(
         "The life of a task",
         "The state decides what may happen next. Finished tasks are never reopened, only replaced.",
@@ -501,9 +493,9 @@ def states(t):
 FIGURES = {fn.__name__: fn for fn in (overview, turn, conversation, correction, testing, evals, states)}
 
 
-def render(name: str, theme: str) -> None:
-    figure = FIGURES[name](theme)
-    target = OUT / f"{name}-{theme}.png"
+def render(name: str) -> None:
+    figure = FIGURES[name]()
+    target = OUT / f"{name}.png"
     target.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         page = Path(tmp) / "page.html"
@@ -535,5 +527,4 @@ def render(name: str, theme: str) -> None:
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     for chosen in sys.argv[1:] or FIGURES:
-        for mode in THEMES:
-            render(chosen, mode)
+        render(chosen)

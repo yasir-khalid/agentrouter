@@ -6,10 +6,7 @@ so follow-ups and corrections go to the right place.
 
 It is a durable state machine around a **ledger**, not a chat loop. The model proposes, code enforces.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
-  <img alt="You send a message to agentrouter, which interprets, plans, validates, runs, settles and responds around a ledger, and calls five agents over A2A 1.0. Agents come from YAML files in the registry." src="docs/images/overview-light.png">
-</picture>
+![You send a message to agentrouter, which interprets, plans, validates, runs, settles and responds around a ledger, and calls five agents over A2A 1.0. Agents come from YAML files in the registry.](docs/images/overview.png)
 
 ## Run it
 
@@ -35,10 +32,7 @@ All data is made up.
 
 ### One message
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/turn-dark.png">
-  <img alt="One message goes through interpret, plan, validate, run, settle and respond. Code can send a plan back for one repair, start the next tasks, or plan once more when an agent declines or needs something else." src="docs/images/turn-light.png">
-</picture>
+![One message goes through interpret, plan, validate, run, settle and respond. Code can send a plan back for one repair, start the next tasks, or plan once more when an agent declines or needs something else.](docs/images/turn.png)
 
 A message can do several things at once: answer a question, follow up, correct something and ask something new. The
 first message of a conversation goes straight to planning.
@@ -47,17 +41,11 @@ first message of a conversation goes straight to planning.
 
 This is the conversation above. It is also an automated test, with the router restarted after the first turn.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/conversation-dark.png">
-  <img alt="A four-message conversation across three agents. The paused payments task is resumed by the answer, a follow-up refers to it, and the client note waits for the letter of credit check." src="docs/images/conversation-light.png">
-</picture>
+![A four-message conversation across three agents. The paused payments task is resumed by the answer, a follow-up refers to it, and the client note waits for the letter of credit check.](docs/images/conversation.png)
 
 ### A correction
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/correction-dark.png">
-  <img alt="Before and after a correction from Acme UK to Acme HK. The briefing and liquidity tasks are kept; the payments task and the note built on it become stale and are replaced." src="docs/images/correction-light.png">
-</picture>
+![Before and after a correction from Acme UK to Acme HK. The briefing and liquidity tasks are kept; the payments task and the note built on it become stale and are replaced.](docs/images/correction.png)
 
 ## Models
 
@@ -95,10 +83,7 @@ There is no login. It listens on localhost by default; do not expose it as it is
 
 ## How it is tested
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/testing-dark.png">
-  <img alt="Three layers of testing with the same real router and agents: scripted models in offline tests, a perfect model in case validation, and DeepSeek V4.1 Flash in live evals." src="docs/images/testing-light.png">
-</picture>
+![Three layers of testing with the same real router and agents: scripted models in offline tests, a perfect model in case validation, and DeepSeek V4.1 Flash in live evals.](docs/images/testing.png)
 
 ```sh
 uv run pytest            # offline: scripted model, real A2A agents over in-memory HTTP
@@ -110,10 +95,7 @@ middle of a turn, pinned registry snapshots, the kill switch and messages that a
 
 ## Evals
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/evals-dark.png">
-  <img alt="92 eval cases in eight groups: routing 37, clarification 13, failure 11, multi-agent 10, follow-up 9, correction 5, answer quality 4, long conversations 3. 88 passed every run at first, 92 on the final version." src="docs/images/evals-light.png">
-</picture>
+![92 eval cases in eight groups: routing 37, clarification 13, failure 11, multi-agent 10, follow-up 9, correction 5, answer quality 4, long conversations 3. 88 passed every run at first, 92 on the final version.](docs/images/evals.png)
 
 Results are from 26 and 27 December 2026. "First full run" came after an earlier round of tuning on a sample of these cases, and
 part of the gain came from correcting the evals themselves. [Decisions](docs/decisions.md) has the details.

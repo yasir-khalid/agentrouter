@@ -2,10 +2,7 @@
 
 ## One message, one run
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/turn-dark.png">
-  <img alt="One message goes through interpret, plan, validate, run, settle and respond. Code can send a plan back for one repair, start the next tasks, or plan once more when an agent declines or needs something else." src="images/turn-light.png">
-</picture>
+![One message goes through interpret, plan, validate, run, settle and respond. Code can send a plan back for one repair, start the next tasks, or plan once more when an agent declines or needs something else.](images/turn.png)
 
 Each conversation is a LangGraph thread. State is written to disk before each step starts (`durability="sync"`).
 
@@ -27,10 +24,7 @@ Each conversation is a LangGraph thread. State is written to disk before each st
 
 A task's state decides what may happen to it:
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/states-dark.png">
-  <img alt="Task states: pending leads to completed, input required, or failed, rejected and skipped. An answered question returns the same task to pending. Completed tasks can become stale, paused ones canceled." src="images/states-light.png">
-</picture>
+![Task states: pending leads to completed, input required, or failed, rejected and skipped. An answered question returns the same task to pending. Completed tasks can become stale, paused ones canceled.](images/states.png)
 
 `replaced_by` points from an outdated task to its replacement, so an old id always leads to the current result.
 
