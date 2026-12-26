@@ -37,10 +37,10 @@ from agentrouter.models import (
 )
 from agentrouter.policy import AccessPolicy
 from agentrouter.registry import Manifest, Registry
-from agentrouter.respond import compose, invented, sections
+from agentrouter.respond import altered, compose, sections
 from agentrouter.sanitize import fence, shorten
 from agentrouter.shortlist import Shortlister, named_in
-from agentrouter.validate import incomplete_actions, validate_plan
+from agentrouter.validate import incomplete_actions, loose_drafts, validate_plan
 
 log = logging.getLogger(__name__)
 KEEP_ANSWERS = 100
@@ -294,7 +294,7 @@ class RouterGraph:
         if not out.covered or not out.text.strip():
             return False
         checked = [question, *(text for piece in pieces for text in piece)]
-        scratch.stored.append(out.text.strip() if not invented(out.text, checked) else sections(pieces))
+        scratch.stored.append(out.text.strip() if not altered(out.text, checked) else sections(pieces))
         return True
 
     async def plan(self, state: State) -> Command[Literal["plan", "run_task", "respond"]]:
@@ -310,7 +310,9 @@ class RouterGraph:
                     f"{fence(task.error or 'no reason given', 'reason')}\n\n"
                     "Plan only this request again, with a different agent. If none covers it, list it in not_covered."
                 )
-                made = await self._make_plan(ledger, scratch, ask, events, excluded={task.agent_id})
+                made = await self._make_plan(
+                    ledger, scratch, ask, events, topic=task.request, excluded={task.agent_id}
+                )
                 if made:
                     scratch.replanned += made
                     task.replaced_by = made[-1]
@@ -319,13 +321,16 @@ class RouterGraph:
         elif mode == "need":
             scratch.need_replan_done = True
             asking = [t for t in ledger.ordered() if self._needs_more(ledger, scratch, t)]
+            wanted = "\n".join(n for t in asking for n in t.needs)
             needs = "\n".join(fence("\n".join(t.needs), f"{t.id} says it also needs") for t in asking)
             ask = (
                 f"User message\n{scratch.message}\n\n{needs}\n\n"
                 "The steps for this message have run; their results are in the ledger. Add a step only if the user's "
                 "question cannot be answered without it. Otherwise return no steps."
             )
-            await self._make_plan(ledger, scratch, ask, events, optional=True)
+            for made in await self._make_plan(ledger, scratch, ask, events, topic=wanted, optional=True):
+                if not ledger.tasks[made].depends_on:  # it exists because of that result, so pass it on
+                    ledger.tasks[made].depends_on = [t.id for t in asking]
         else:
             asks = "\n".join(f"- {a}" for a in scratch.asks)
             ask = f"User message\n{scratch.message}\n\nPlan this\n{asks}"
@@ -334,7 +339,7 @@ class RouterGraph:
                     f"- {i}: {ledger.tasks[i].request}" for i in dict.fromkeys(scratch.touched)
                 )
                 ask += f"\n\nThe rest of the message is already being handled. Do not plan these again\n{running}"
-            await self._make_plan(ledger, scratch, ask, events)
+            await self._make_plan(ledger, scratch, ask, events, topic="\n".join(scratch.asks))
         if mode == "rejected" and not ledger.ready() and self._wants_need_plan(ledger, scratch):
             scratch.plan_mode = "need"
             return Command(update=saved(ledger, scratch, events), goto="plan")
@@ -347,16 +352,18 @@ class RouterGraph:
         ask: str,
         events: list[dict],
         *,
+        topic: str,
         excluded: set[str] = frozenset(),
         optional: bool = False,
     ) -> list[str]:
-        """Ask for a plan, check it, allow one repair, and add its tasks to the ledger."""
+        """Ask for a plan, check it, allow one repair, and add its tasks to the ledger.
+
+        `topic` is what the new steps are about. In a large catalogue it decides which agents are shown.
+        """
         limits = {"max_tasks": self.settings.max_tasks, "max_depth": self.settings.max_depth}
         agents = [a for a in self.agents(ledger) if a.id not in excluded]
         recent = {t.agent_id for t in ledger.ordered()[-5:]}
-        agents = await self.shortlister.pick(
-            "\n".join(scratch.asks) or scratch.message, agents, named_in(scratch.message, agents) | recent
-        )
+        agents = await self.shortlister.pick(topic, agents, named_in(scratch.message, agents) | recent)
         system = prompts.PLANNER.format(**limits)
         user = prompts.planner_user(ledger, agents, self.names(ledger), ask)
         check = {
@@ -367,6 +374,8 @@ class RouterGraph:
         }
         try:
             plan = await self.models.structured("planner", system, user, Plan)
+            if plan.is_empty and not optional:  # no reply rather than a bad one: ask again, then judge
+                plan = await self.models.structured("planner", system, user, Plan)
             errors = validate_plan(plan, ledger, **check)
             if errors:
                 events.append(self.event(ledger.turn, "plan_rejected", errors=errors))
@@ -374,6 +383,8 @@ class RouterGraph:
                 repair = f"{user}\n\nYour plan\n{plan.model_dump_json()}\n\nIt cannot run. Fix these problems:\n{listed}"
                 plan = await self.models.structured("planner", system, repair, Plan)
                 errors = validate_plan(plan, ledger, **check)
+            elif doubts := loose_drafts(plan, ledger):
+                plan = await self._reconsider(plan, doubts, ledger, system, user, check, events)
         except ModelError as exc:
             log.warning("planner: %s", exc)
             if not optional:
@@ -390,6 +401,27 @@ class RouterGraph:
                 )
             return []
         return self._accept(ledger, scratch, plan, events, optional)
+
+    async def _reconsider(
+        self,
+        plan: Plan,
+        doubts: list[str],
+        ledger: Ledger,
+        system: str,
+        user: str,
+        check: dict,
+        events: list[dict],
+    ) -> Plan:
+        """The plan can run, but looks odd. Ask once; keep the original unless the new one can run too."""
+        listed = "\n".join(f"- {d}" for d in doubts)
+        ask = f"{user}\n\nYour plan\n{plan.model_dump_json()}\n\nCheck this, then return the whole plan again\n{listed}"
+        try:
+            revised = await self.models.structured("planner", system, ask, Plan)
+        except ModelError:
+            return plan
+        usable = revised.steps and not validate_plan(revised, ledger, **check)
+        events.append(self.event(ledger.turn, "plan_reconsidered", doubts=doubts, changed=revised != plan))
+        return revised if usable else plan
 
     def _accept(
         self, ledger: Ledger, scratch: Scratch, plan: Plan, events: list[dict], optional: bool

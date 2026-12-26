@@ -239,6 +239,10 @@ class Plan(BaseModel):
         default="", description="Only when the message is small talk and needs no agent: a short reply"
     )
 
+    @property
+    def is_empty(self) -> bool:
+        return not (self.steps or self.not_covered or self.deferred or self.chat_reply.strip())
+
 
 class Parts(BaseModel):
     """The independent parts of a question, each standing alone."""

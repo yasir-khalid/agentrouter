@@ -330,8 +330,8 @@ class Changes:
             made[key] = self.add(
                 agent_id=parent.agent_id,
                 request=request,
-                # A standalone request names what it is about. A fact it does not mention may contradict
-                # it ("and the other one?"). If the agent does need it, the ledger still has it.
-                uses_facts={k: v for k, v in parent.uses_facts.items() if contains(request, v)},
+                # No inherited facts. The request stands alone, and the parent's facts may contradict it
+                # ("and the other one?"). If the agent asks, the ledger still answers; if a fact is
+                # corrected, `downstream` finds this task through its parent.
                 follow_up_to=parent_id,
             )

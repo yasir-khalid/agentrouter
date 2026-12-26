@@ -25,6 +25,7 @@ async def run_suite(
     reports: Path,
     name: str,
     without: list[str],
+    pad: int = 0,
     say: Callable[[str], None] = print,
     make_models: Callable[[], object] | None = None,
 ) -> tuple[Path, int, int]:
@@ -35,6 +36,8 @@ async def run_suite(
     chosen = [
         (f, c) for f, c in loaded if not wanted or any(w in c.id or w in f or w in c.tags for w in wanted)
     ]
+    for _, case in chosen:
+        case.agents.distractors = max(case.agents.distractors, pad)
     if not chosen:
         raise ModelError(f"No case matches {only!r}.")
     make_models = make_models or (lambda: LangChainModels(settings))
@@ -77,6 +80,7 @@ async def run_suite(
         "models": {r: settings.model_for(r) for r in ("interpreter", "planner", "writer", "judge")},
         "embedding_model": settings.embedding_model,
         "without": without,
+        "pad": pad,
         "cases": sorted(rows, key=lambda r: (r["file"], r["id"])),
     }
     reports.mkdir(parents=True, exist_ok=True)  # noqa: ASYNC240
@@ -102,6 +106,7 @@ def markdown(report: dict) -> str:
         f"{good} of {len(cases)} cases passed every run. Models: "
         + ", ".join(f"{k} `{v}`" for k, v in report["models"].items())
         + (f". Left out: {', '.join(report['without'])}" if report["without"] else "")
+        + (f". At least {report['pad']} extra agents" if report["pad"] else "")
         + ".",
         "",
         f"Latency per turn: median {statistics.median(turns):.1f} s, "

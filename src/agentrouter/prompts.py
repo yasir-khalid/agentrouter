@@ -82,6 +82,7 @@ choices = the likely meanings. Prefer this to guessing.
 
 Rules
 - Only use task ids and fact names that appear in the ledger.
+- In a rewritten question, name only what is asked about, not what it is contrasted with.
 - "It", "that" and "the other one" refer to the ledger. Resolve them; if two readings are equally likely, use unclear.
 - An open question may be ignored. If the message is about something else, do not force it into an answer.
 - "Skip it" or "never mind" about an open question is cancel."""

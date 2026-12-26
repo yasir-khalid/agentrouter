@@ -67,9 +67,9 @@ async def test_a_fact_about_another_client_does_not_answer(hub, models):
 async def test_two_different_questions_each_get_their_own_answer(hub, models):
     models.plan(
         step("s1", "payments", "Why is Acme's payment stuck?"),
-        step("s2", "client-briefing", "Draft a client note for Acme."),
+        step("s2", "client-briefing", "Draft a client note for Globex."),
     )
-    reply = await hub.say("Why is Acme's payment stuck, and draft them a note")
+    reply = await hub.say("Why is Acme's payment stuck, and draft Globex a note")
     assert "Payments asks" in reply.text and "Client Briefing asks" in reply.text
     models.hears(act("answer", "T1", text=UK), act("answer", "T2", text="We will call on Friday.")).will(
         "writer", merged
@@ -214,7 +214,21 @@ async def test_follow_up_about_another_entity_does_not_inherit_the_old_one(hub, 
     models.hears(act("follow_up", "T2", requests={"T2": "Why is Acme HK's payment stuck?"}))
     reply = await hub.say("and the other one?")
     assert "P-902" in reply.text and "P-881" not in reply.text
-    assert (await hub.ledger()).tasks["T3"].uses_facts == {"client": "Acme"}
+    assert (await hub.ledger()).tasks["T3"].uses_facts == {}
+
+
+async def test_a_correction_still_reaches_follow_ups(hub, models):
+    await start(hub, models, answered=UK)
+    models.hears(act("follow_up", "T2", requests={"T2": "When was Acme UK's payment put on hold?"}))
+    await hub.say("when?")
+    models.hears(act("correction", fact="client_entity", old_value=UK, value=HK)).will("writer", merged)
+    reply = await hub.say("I meant Acme HK")
+    tasks = (await hub.ledger()).tasks
+    assert (
+        tasks["T3"].state == TaskState.stale
+        and tasks["T5"].request == "When was Acme HK's payment put on hold?"
+    )
+    assert tasks["T5"].depends_on == ["T4"] and "2026-11-20" in reply.text
 
 
 async def test_the_interpreter_sees_what_the_owners_cover_and_no_one_else(hub, models):

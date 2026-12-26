@@ -161,6 +161,7 @@ async def run(tmp_path, name, case_id="multi-parallel-two", verdict=True, withou
         tmp_path,
         name,
         list(without),
+        0,
         lambda _: None,
         lambda: Scripted(case_id, verdict),
     )

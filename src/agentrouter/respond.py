@@ -23,6 +23,33 @@ def invented(text: str, sources: list[str]) -> set[str]:
     return figures(text) - allowed
 
 
+_MONEY = re.compile(r"\b([A-Z]{3}) (\d[\d,]*(?:\.\d+)?)")
+
+
+def without_currency(text: str, sources: list[str]) -> set[str]:
+    """Amounts that lost the currency code every source writes directly before them."""
+    joined = "\n".join(sources)
+    codes: dict[str, set[str]] = {}
+    for code, number in _MONEY.findall(joined):
+        codes.setdefault(number, set()).add(code)
+    out = set()
+    for number, allowed in codes.items():
+        exact = re.compile(rf"(?s)(.{{0,4}})(?<![\d.,]){re.escape(number)}(?!\d|[.,]\d)")
+
+        def bare(where: str, exact=exact, allowed=allowed) -> bool:
+            return any(b[-1:] != " " or b[-4:-1] not in allowed for b in exact.findall(where))
+
+        # If the sources themselves also write it without a code, the reply may too.
+        if bare(text) and not bare(joined):
+            out.add(number)
+    return out
+
+
+def altered(text: str, sources: list[str]) -> set[str]:
+    """Figures that were not copied exactly."""
+    return invented(text, sources) | without_currency(text, sources)
+
+
 def sections(pieces: list[tuple[str, str]]) -> str:
     return "\n\n".join(f"**{name}**\n{text}" for name, text in pieces)
 
@@ -34,7 +61,7 @@ async def merge(models: Models, question: str, pieces: list[tuple[str, str]]) ->
     except ModelError:
         return sections(pieces), False
     unnamed = [name for name, _ in pieces if name != EARLIER and norm(name) not in norm(text)]
-    if unnamed or invented(text, [question, *(t for p in pieces for t in p)]):
+    if unnamed or altered(text, [question, *(t for p in pieces for t in p)]):
         return sections(pieces), False
     return text, True
 

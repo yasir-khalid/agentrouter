@@ -64,22 +64,43 @@ Calls made while building, with the reason. Newest thinking wins; change them he
 
 DeepSeek V4.1 Flash through OpenRouter, for every role including the judge. What the live runs changed:
 
-- **A follow-up keeps only the facts its request mentions.** "And the other one?" was rewritten correctly to Acme HK, but
-  inherited `client_entity = Acme UK`.
+- **A follow-up inherits no facts.** "And the other one?" was rewritten correctly to Acme HK, but inherited
+  `client_entity = Acme UK`. Corrections still reach follow-ups through their parent.
 - **One fact name with several values is not a fact.** The last value used to win and narrowed every request to it.
-- **An empty plan gets the repair attempt** instead of being read as "not covered".
+- **An empty plan is asked for again, then gets the repair attempt**, instead of being read as "not covered". This model
+  returns one now and then.
 - **An action without its words gets one repair attempt**, as plans do.
 - **A second try at a refused answer goes to the agent that asked**, even if the model calls it a correction.
 - **The interpreter sees what the owners of earlier results cover**, so it can tell a follow-up from a new question.
 - **The planner asks only for what the user asked**, is told what is already being handled, and makes a note depend on a
   question about the same subject.
+- **A step that writes a text but takes nothing from a step on the same subject is questioned once.** The planner may stand
+  by it, and an invalid revision is ignored. Writing is recognised by English verbs.
+- **An amount must keep its currency code directly in front**, or the merged reply is replaced by sections.
+- **A step added for a reported need depends on the result that raised it.** Code adds the link if the planner did not.
+- **A replan shortlists on the new need**, not on the user's question, which would hide the agent that is needed.
 - **Evals:** a follow-up may be answered by its owner or from stored results; the judge sees task states and judges only
   new requests.
 
+## Shortlisting, 2026-12-27
+
+105 agents, 67 opening questions from the evals, split into parts by the planner model. "Found" means every expected agent
+was on the list. Measured with a one-off script, which is not in the repository.
+
+| Agents kept per part | text-embedding-3-small | qwen3-embedding-8b |
+|---|---|---|
+| 1 | 51 | 43 |
+| 3 | 66 | 58 |
+| 6 (default) | 66, about 8 agents shown | 65 |
+| 8 | 67, about 11 agents shown | 66 |
+
+The default stays at 6. The one miss is an agent that is only needed after another has answered, and the replan now looks for
+it separately.
+
 # Known gaps
 
-- **Only a sample has been run live**, on one small model: 67 of 92 cases, 2 to 6 runs each. Padded catalogues, which need
-  an embedding model, and timeouts are among those not run yet.
+- **Live results come from one small model**, DeepSeek V4.1 Flash, which was also the judge.
+- **The first question after a start is slow in a large catalogue** (7 to 9 seconds measured), because every agent is embedded then.
 - **Postgres has not been run.** The code path exists (`uv sync --extra postgres`). Several router processes on one
   Postgres would also need a shared lock per conversation; today that is not enforced.
 - **Large catalogues need an embedding model.** Without one the planner sees every agent and a warning is logged.

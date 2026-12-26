@@ -33,7 +33,7 @@ have their own (`AGENTROUTER_PLANNER_MODEL` and so on). For an OpenAI-compatible
 `AGENTROUTER_BASE_URL` and use an `openai:<name>` model id. If it has no tool calling, try
 `AGENTROUTER_STRUCTURED_METHOD=json_schema`.
 
-With more than 30 agents, set `AGENTROUTER_EMBEDDING_MODEL`. Without it the planner sees the whole catalogue.
+With more than 30 agents, set `AGENTROUTER_EMBEDDING_MODEL`. `openai:text-embedding-3-small` worked well. Without it the planner sees the whole catalogue.
 
 ## Add an agent
 
@@ -78,7 +78,7 @@ uv run agentrouter eval compare evals/reports/a.json evals/reports/b.json
 
 `eval run` starts its own agents in memory, so nothing else needs to be running. To see whose questions move when an
 agent joins, run once with `--without trade-finance --name before`, once with `--name after`, and compare. Reports go
-to `evals/reports/`. Coverage is listed in [docs/eval-coverage.md](docs/eval-coverage.md).
+to `evals/reports/`. `--pad 100` adds 100 unrelated agents to every case. Coverage is listed in [docs/eval-coverage.md](docs/eval-coverage.md).
 
 ## More
 

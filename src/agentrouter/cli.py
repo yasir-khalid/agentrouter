@@ -181,6 +181,9 @@ def eval_run(
     without: Annotated[
         list[str] | None, typer.Option(help="Leave this agent out of every case, for a before/after run.")
     ] = None,
+    pad: Annotated[
+        int, typer.Option(min=0, max=100, help="Add at least this many distractor agents to every case.")
+    ] = 0,
 ) -> None:
     """Run the evals against live models. This costs money."""
     from agentrouter.evals.runner import run_suite
@@ -188,7 +191,9 @@ def eval_run(
 
     try:
         path, passed, total = asyncio.run(
-            run_suite(load_settings(), cases, only, repeat, parallel, reports, name, without or [], out.print)
+            run_suite(
+                load_settings(), cases, only, repeat, parallel, reports, name, without or [], pad, out.print
+            )
         )
     except ModelError as exc:
         raise fail(str(exc)) from exc

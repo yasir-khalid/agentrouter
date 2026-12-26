@@ -1,6 +1,8 @@
 """The model proposes a plan; this module decides whether it may run."""
 
-from agentrouter.models import DEAD, Interpretation, Ledger, Plan, norm
+import re
+
+from agentrouter.models import DEAD, Interpretation, Ledger, Plan, Step, norm
 
 
 def incomplete_actions(out: Interpretation) -> list[str]:
@@ -19,6 +21,58 @@ def incomplete_actions(out: Interpretation) -> list[str]:
     return errors
 
 
+_WRITES = re.compile(
+    r"\b(?:draft|write|compose|prepare a (?:note|letter|email|message)|summari[sz]e)\b", re.IGNORECASE
+)
+
+
+def _subject(step: Step, facts: dict[str, str]) -> set[str]:
+    """Names, ids and facts a step is about. The first word is skipped: it is only a capital letter."""
+    rest = step.request.split(maxsplit=1)[1:]
+    names = re.findall(r"\b(?:[A-Z][\w-]*|[\w-]*\d[\w-]*)", rest[0]) if rest else []
+    values = [facts[n] for n in step.uses_facts if n in facts]
+    return {norm(word) for text in [*names, *values] for word in text.split()}
+
+
+def loose_drafts(plan: Plan, ledger: Ledger) -> list[str]:
+    """Steps that write a text but take nothing from another step on the same subject.
+
+    That may be right, so this is a question for the planner and never a reason to reject the plan.
+    """
+    facts = {n: f.value for n, f in ledger.facts.items()} | {f.name: f.value for f in plan.facts}
+    steps = {s.id: s for s in plan.steps}
+
+    def upstream(step: Step) -> set[str]:
+        found: set[str] = set()
+        queue = list(step.depends_on)
+        while queue:
+            if (dep := queue.pop()) not in found:
+                found.add(dep)
+                queue += steps[dep].depends_on if dep in steps else []
+        return found
+
+    out = []
+    for step in plan.steps:
+        if not _WRITES.search(step.request):
+            continue
+        loose = [
+            other.id
+            for other in plan.steps
+            if other.id != step.id
+            and not _WRITES.search(other.request)
+            and other.id not in upstream(step)
+            and step.id not in upstream(other)
+            and _subject(step, facts) & _subject(other, facts)
+        ]
+        if loose:
+            ids = ", ".join(loose)
+            out.append(
+                f"{step.id} writes a text but takes nothing from {ids}, which is about the same subject. If the user "
+                f"expects the text to contain that answer, add {ids} to its depends_on. If not, leave it."
+            )
+    return out
+
+
 def validate_plan(
     plan: Plan,
     ledger: Ledger,
@@ -31,7 +85,7 @@ def validate_plan(
 ) -> list[str]:
     """Every reason the plan cannot run, phrased so the model can repair it."""
     errors: list[str] = []
-    if required and not (plan.steps or plan.not_covered or plan.deferred or plan.chat_reply.strip()):
+    if required and plan.is_empty:
         errors.append("the plan is empty: give steps, or list what no agent covers in not_covered")
     steps = {s.id: s for s in plan.steps}
     if len(steps) != len(plan.steps):

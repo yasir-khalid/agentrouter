@@ -213,3 +213,29 @@ async def test_large_catalogue_is_split_then_shortlisted_per_part(tmp_path, mode
         await hub.say("Payment P-881 payment hold payment, and our cash position?")
         shown = re.findall(r"^id: (\S+)", models.prompts[1][2], re.M)
         assert {"payments", "liquidity"} <= set(shown) and len(shown) <= 4
+
+
+async def test_a_replan_shortlists_on_the_new_need_not_the_old_question(tmp_path, models):
+    """Found by measuring the shortlist: the agent for a need reported along the way was never shown."""
+    from agentrouter.models import Parts
+    from agentrouter.testing import Harness
+
+    async with Harness(tmp_path, models, shortlist_k=1) as hub:
+        for i in range(40):
+            write(
+                hub.registry_dir,
+                id=f"office-{i}",
+                name=f"Office {i}",
+                use_when=f"Desk and room bookings on floor {i}.",
+            )
+        hub.router.registry.reload()
+        topics = [("payment", "p-881"), ("letter", "lc-"), ("desk", "room")]
+        models.vectors = lambda text: [sum(text.lower().count(w) for w in ws) + 0.01 for ws in topics]
+        models.will("planner", Parts(parts=["What must happen to release payment P-881?"]))
+        models.plan(step("s1", "payments", "What must be resolved to release payment P-881?"))
+        models.will("planner", Parts(parts=["The discrepancy on letter of credit LC-4471"]))
+        models.plan(step("s1", "trade-finance", "What is the discrepancy on LC-4471?", ["T1"])).will(
+            "writer", merged
+        )
+        await hub.say("What must happen to release P-881?")
+        assert "id: trade-finance" not in models.prompts[1][2] and "id: trade-finance" in models.prompts[3][2]

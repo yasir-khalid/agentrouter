@@ -50,6 +50,46 @@ def test_ledger_dependencies_and_exclusions():
     assert "declined" in errors(step("s1", "a", "y"), ledger=ledger, excluded={"a"})[0]
 
 
+NOTE = ("s2", "client-briefing", "Draft a client note for Acme about LC-4471.")
+CHECK = ("s1", "trade-finance", "Is letter of credit LC-4471 valid?")
+
+
+async def test_a_draft_that_ignores_a_related_step_is_questioned_once(hub, models):
+    """Found with a live model: the note was written before the answer it should contain was known."""
+    from conftest import merged
+
+    models.plan(step(*CHECK), step(*NOTE)).plan(step(*CHECK), step(*NOTE, ["s1"])).will("writer", merged)
+    await hub.say("is LC-4471 valid, and draft a note")
+    assert "s2 writes a text but takes nothing from s1" in models.prompts[1][2]
+    assert "2027-01-31" in (await hub.ledger()).tasks["T2"].result
+
+
+async def test_the_planner_may_stand_by_its_plan_and_a_worse_one_is_ignored(hub, models):
+    from conftest import BROKEN
+
+    other = step("s1", "nobody", "x")
+    for n, second in enumerate(
+        [Plan(steps=[step(*CHECK), step(*NOTE)]), Plan(steps=[other]), Plan(), BROKEN]
+    ):
+        models.plan(step(*CHECK), step(*NOTE)).will("planner", second)
+        await hub.say("both", conversation=f"n{n}")
+        tasks = (await hub.ledger(f"n{n}")).tasks
+        assert [t.agent_id for t in tasks.values()] == ["trade-finance", "client-briefing"]
+        assert not tasks["T2"].depends_on
+
+
+def test_only_related_drafts_are_questioned():
+    from agentrouter.validate import loose_drafts
+
+    ledger = Ledger(conversation_id="c", turn=1)
+    unrelated = step("s2", "b", "Draft a client note for Globex.")
+    linked = step("s2", "b", "Draft a client note for Acme.", ["s1"])
+    for second in (unrelated, linked, step("s2", "b", "What is Acme's screening status?")):
+        assert (
+            loose_drafts(Plan(steps=[step("s1", "a", "Why is Acme's payment stuck?"), second]), ledger) == []
+        )
+
+
 async def test_one_repair_attempt_with_the_errors(hub, models):
     models.plan(step("s1", "treasury-bot", "GBP position?"))
     models.plan(step("s1", "liquidity", "What is our GBP cash position?"))
@@ -105,7 +145,7 @@ async def test_greeting_and_not_covered_call_nobody(hub, models):
         "Not covered by any available agent: the weather in Leeds"
         in (await hub.say("weather?", conversation="b")).text
     )
-    models.plan().plan(not_covered=["a song"])  # an empty plan is not an answer: it gets the repair attempt
+    models.plan().plan().plan(not_covered=["a song"])  # an empty plan is asked for again, then repaired
     assert "a song" in (await hub.say("sing", conversation="c")).text
     assert "the plan is empty" in models.prompts[-1][2]
     assert not hub.faults.calls

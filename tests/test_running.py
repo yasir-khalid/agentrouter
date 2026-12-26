@@ -71,11 +71,12 @@ async def test_new_work_may_wait_for_a_paused_task(hub, models):
 
 async def test_need_found_along_the_way_adds_one_task_once(hub, models):
     models.plan(step("s1", "payments", "What does it take to release payment P-881?"))
-    models.plan(step("s1", "trade-finance", "What is the discrepancy on LC-4471?", ["T1"]))
+    models.plan(step("s1", "trade-finance", "What is the discrepancy on LC-4471?"))
     models.will("writer", merged)
     reply = await hub.say("what does it take to release P-881?")
     assert "bill of lading" in reply.text
     assert "also needs" in models.prompts[1][2]
+    assert (await hub.ledger()).tasks["T2"].depends_on == ["T1"]  # linked by code
     assert [t.state for t in (await hub.ledger()).ordered()] == [TaskState.completed] * 2
 
 
@@ -98,6 +99,27 @@ async def test_writer_that_invents_or_fails_is_replaced_by_sections(hub, models)
         reply = await hub.say("both", conversation=f"w{n}")
         assert "**Payments**\n" in reply.text and "**Liquidity**\n" in reply.text
         assert "EUR 7,900,000.00" in reply.text and "99,000,000" not in reply.text
+
+
+def test_amounts_keep_their_currency_directly_in_front():
+    from agentrouter.respond import altered
+
+    source = ["UK USD 21,300,000.00, HK USD 16,750,000.00. 62% used, due 2026-11-20."]
+    for good in (
+        "**USD 21,300,000.00** in the UK",
+        "USD 16,750,000.00; 62%; 2026-11-20",
+        "| USD 21,300,000.00 |",
+    ):
+        assert not altered(good, source)
+    for bad in (
+        "UK USD: 21,300,000.00",
+        "$21,300,000.00",
+        "| USD | 21,300,000.00 |",
+        "GBP 21,300,000.00",
+        "21,300,000.00",
+    ):
+        assert altered(bad, source) == {"21,300,000.00"}, bad
+    assert not altered("21,300,000.00", ["USD 21,300,000.00", "a total of 21,300,000.00"])
 
 
 async def test_partial_coverage_survives_a_writer_that_drops_it(hub, models):
