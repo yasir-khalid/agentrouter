@@ -166,7 +166,7 @@ def overview(t):
     f.text(364, 433, "Ledger", 19, weight=600)
     f.text(
         364,
-        450,
+        459,
         "facts, tasks, open questions, and which agent\nowns which result. On disk before every step.",
         16,
         "soft",
