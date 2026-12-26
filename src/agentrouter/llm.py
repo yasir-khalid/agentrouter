@@ -111,6 +111,10 @@ class LangChainModels:
                 extra["base_url"] = url
             if self.settings.api_key:
                 extra["api_key"] = self.settings.api_key
+            if self.settings.embedding_model.startswith("openai:"):
+                # Send text, not token ids: compatible servers often accept only text, and
+                # counting tokens would download a tokenizer.
+                extra["check_embedding_ctx_length"] = False
             try:
                 self._embedder = init_embeddings(self.settings.embedding_model, **extra)
             except Exception as exc:
