@@ -40,7 +40,7 @@ from agentrouter.registry import Manifest, Registry
 from agentrouter.respond import compose, invented, sections
 from agentrouter.sanitize import fence, shorten
 from agentrouter.shortlist import Shortlister, named_in
-from agentrouter.validate import validate_plan
+from agentrouter.validate import incomplete_actions, validate_plan
 
 log = logging.getLogger(__name__)
 KEEP_ANSWERS = 100
@@ -218,6 +218,10 @@ class RouterGraph:
         user = prompts.interpreter_user(ledger, self.names(ledger), agents, scratch.message)
         try:
             out = await self.models.structured("interpreter", prompts.INTERPRETER, user, Interpretation)
+            if errors := incomplete_actions(out):
+                listed = "\n".join(f"- {e}" for e in errors)
+                again = f"{user}\n\nYour actions\n{out.model_dump_json(exclude_defaults=True)}\n\nFix these problems\n{listed}"
+                out = await self.models.structured("interpreter", prompts.INTERPRETER, again, Interpretation)
         except ModelError as exc:
             log.warning("interpreter: %s", exc)
             scratch.notes.append(

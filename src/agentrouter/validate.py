@@ -1,6 +1,22 @@
 """The model proposes a plan; this module decides whether it may run."""
 
-from agentrouter.models import DEAD, Ledger, Plan, norm
+from agentrouter.models import DEAD, Interpretation, Ledger, Plan, norm
+
+
+def incomplete_actions(out: Interpretation) -> list[str]:
+    """Actions that name what to do but leave out the words needed to do it."""
+    errors = []
+    for n, action in enumerate(out.actions, 1):
+        text = action.text.strip()
+        if action.type == "follow_up" and not text and not any(r.request.strip() for r in action.requests):
+            errors.append(
+                f"action {n} (follow_up): text and requests are empty; write the standalone question"
+            )
+        elif action.type in {"answer", "new_question"} and not text:
+            errors.append(f"action {n} ({action.type}): text is empty")
+        elif action.type == "correction" and not action.value.strip():
+            errors.append(f"action {n} (correction): value is empty")
+    return errors
 
 
 def validate_plan(

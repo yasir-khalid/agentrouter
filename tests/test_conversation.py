@@ -299,6 +299,18 @@ async def test_correction_that_is_really_the_answer_resumes_the_task(hub, models
     assert set(ledger.tasks) == {"T1", "T2"} and ledger.tasks["T1"].state == TaskState.completed
 
 
+async def test_an_action_without_its_words_gets_one_repair_attempt(hub, models):
+    """Found with a live model: the right action and tasks, but no question to send."""
+    await start(hub, models, answered=UK)
+    models.hears(act("follow_up", "T2")).hears(
+        act("follow_up", "T2", requests={"T2": "When was P-881 put on hold?"})
+    )
+    assert "2026-11-18" in (await hub.say("when?")).text
+    assert "text and requests are empty" in models.prompts[-1][2]
+    models.hears(act("follow_up", "T2")).hears(act("follow_up", "T2"))
+    assert "Which result do you mean?" in (await hub.say("hm?")).text
+
+
 async def test_a_second_try_at_a_refused_answer_reaches_the_agent(hub, models):
     """Found with a live model: it called "then try B" a correction of the answer the agent had refused."""
     hub.faults.set("payments", "ask", times=2)
