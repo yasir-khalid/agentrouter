@@ -159,6 +159,15 @@ def eval_validate(cases: Path = CASES) -> None:
     out.print(f"{report.cases} cases, {report.turns} turns. {report.summary}", soft_wrap=True)
 
 
+@eval_app.command("coverage")
+def eval_coverage(cases: Path = CASES, to: Path = Path("docs/eval-coverage.md")) -> None:
+    """Write the table of requirements, failure modes and cases."""
+    from agentrouter.evals.validate import coverage_markdown
+
+    to.write_text(coverage_markdown(cases), "utf-8")
+    out.print(f"Wrote {to}")
+
+
 @eval_app.command("run")
 def eval_run(
     cases: Path = CASES,

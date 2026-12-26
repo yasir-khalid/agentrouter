@@ -10,7 +10,7 @@ from agentrouter.evals.ideal import IdealModels, replay
 from agentrouter.evals.judge import Verdict
 from agentrouter.evals.runner import run_suite
 from agentrouter.evals.schema import load_cases
-from agentrouter.evals.validate import validate_suite
+from agentrouter.evals.validate import coverage_markdown, validate_suite
 
 EVALS = Path("evals")
 CASES = EVALS / "cases"
@@ -27,6 +27,12 @@ def case(case_id):
 def test_suite_is_valid_and_covers_everything():
     report = validate_suite(CASES, play_ideal=False)  # the replay below covers the rest
     assert report.errors == [] and report.cases >= 90
+
+
+def test_the_coverage_document_is_up_to_date():
+    assert Path("docs/eval-coverage.md").read_text() == coverage_markdown(CASES), (
+        "run: agentrouter eval coverage"
+    )
 
 
 async def gather(problems_of, items):

@@ -76,17 +76,17 @@ groups:
 
 # "Why Do Multi-Agent LLM Systems Fail?", arXiv 2503.13657v3 (MAST).
 mast:
-  FM-1.1: Disobey task specification
-  FM-1.2: Disobey role specification
-  FM-1.3: Step repetition
-  FM-1.4: Loss of conversation history
-  FM-1.5: Unaware of termination conditions
-  FM-2.1: Conversation reset
-  FM-2.2: Fail to ask for clarification
-  FM-2.3: Task derailment
-  FM-2.4: Information withholding
-  FM-2.5: Ignored other agent's input
-  FM-2.6: Reasoning-action mismatch
-  FM-3.1: Premature termination
-  FM-3.2: No or incomplete verification
-  FM-3.3: Incorrect verification
+  FM-1.1: {name: Disobey task specification, here: "A part nobody covers is given to an agent anyway, or an explicit choice of agent is ignored"}
+  FM-1.2: {name: Disobey role specification, here: "An agent gets work listed under its not_for, or an agent that claims everything takes over"}
+  FM-1.3: {name: Step repetition, here: "The same request is sent twice, finished work is rerun after a crash, a correction or a follow-up"}
+  FM-1.4: {name: Loss of conversation history, here: "A known fact is asked again, or an earlier result or open question can no longer be referred to"}
+  FM-1.5: {name: Unaware of termination conditions, here: "Endless clarification rounds, replanning without a limit, or a question the user cannot leave"}
+  FM-2.1: {name: Conversation reset, here: "An answer starts a new task instead of resuming the paused one, or a restart loses the thread"}
+  FM-2.2: {name: Fail to ask for clarification, here: "The router guesses an entity or a reference that has two equally likely readings"}
+  FM-2.3: {name: Task derailment, here: "Extra agents, unasked advice, or instructions inside an agent's output being followed"}
+  FM-2.4: {name: Information withholding, here: "A dependent agent does not get the result, id or answer it needs, or partial coverage is not passed on"}
+  FM-2.5: {name: "Ignored other agent's input", here: "A stated need, a contradiction or an assumption reported by an agent has no effect"}
+  FM-2.6: {name: Reasoning-action mismatch, here: "The reply claims something the ledger does not show, such as an answer from an agent that failed"}
+  FM-3.1: {name: Premature termination, here: "One half of a question is never answered and the reply does not say so"}
+  FM-3.2: {name: No or incomplete verification, here: "Empty, failed, vague or outdated input is accepted as a result"}
+  FM-3.3: {name: Incorrect verification, here: "A wrong option, a changed figure or one side of a disagreement is confirmed as correct"}

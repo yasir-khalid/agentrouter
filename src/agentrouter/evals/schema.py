@@ -167,9 +167,14 @@ class Requirement(Strict):
     min: int = 1
 
 
+class FailureMode(Strict):
+    name: str
+    here: str  # what it looks like in this router
+
+
 class Requirements(Strict):
     groups: dict[str, list[Requirement]]
-    mast: dict[str, str]
+    mast: dict[str, FailureMode]
 
 
 def load_requirements(path: Path) -> Requirements:
