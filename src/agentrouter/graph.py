@@ -553,6 +553,7 @@ class RouterGraph:
         for task in ledger.open_tasks():
             if task.asked_at is not None:
                 continue  # asked in an earlier turn and still waiting
+            self._withdraw(ledger, task)
             if (known := self._known_answer(ledger, task)) is not None:
                 task.auto_answered.append(task.question.fact)
                 task.uses_facts[task.question.fact] = known
@@ -583,6 +584,15 @@ class RouterGraph:
         if scratch.plan_mode:
             return Command(update=saved(ledger, scratch, events), goto="plan")
         return self._next(ledger, scratch, events)
+
+    @staticmethod
+    def _withdraw(ledger: Ledger, task: Task) -> None:
+        """Asking again for the same fact means the last answer was no good, so it is not agreed."""
+        name = task.question.fact
+        agreed = ledger.facts.get(name) if name else None
+        if agreed and agreed.source == f"answer to {task.id}":
+            del ledger.facts[name]
+            task.uses_facts.pop(name, None)
 
     @staticmethod
     def _known_answer(ledger: Ledger, task: Task) -> str | None:
