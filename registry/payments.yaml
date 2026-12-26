@@ -1,0 +1,22 @@
+id: payments
+name: Payments
+version: 1.0.0
+owner: payments-operations
+url: http://localhost:9102
+status: active
+use_when: >-
+  A client's individual payments: whether one was sent, is scheduled or is on hold, why it is held,
+  and its dates, amount and beneficiary.
+not_for:
+  - Whether a letter of credit is valid, its expiry or its discrepancies
+  - Our own cash positions
+  - Screening status or review dates of a client
+examples:
+  - Why has the supplier not received Acme's money?
+  - When was P-881 put on hold?
+  - Did the Globex transfer go out?
+facts:
+  client: The client group, such as Acme
+  client_entity: One legal entity of a client, such as Acme UK
+read_only: true
+timeout_s: 20

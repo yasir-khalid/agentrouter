@@ -1,0 +1,22 @@
+id: client-briefing
+name: Client Briefing
+version: 1.0.0
+owner: relationship-management
+url: http://localhost:9101
+status: active
+use_when: >-
+  Client summaries, background and meeting preparation: who a client is, its relationship manager,
+  facilities and next meeting. Also drafts notes and updates to a client from facts supplied to it.
+not_for:
+  - Status, holds or dates of a payment
+  - Letters of credit
+  - Screening results or periodic review dates
+examples:
+  - Brief me on Globex before my meeting.
+  - Who looks after Northwind and what is on the agenda?
+  - Draft a note to Acme explaining the delay.
+facts:
+  client: The client group, such as Acme
+  note_topic: What a client note should say
+read_only: true
+timeout_s: 20

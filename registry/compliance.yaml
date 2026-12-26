@@ -1,0 +1,19 @@
+id: compliance
+name: Compliance
+version: 1.0.0
+owner: financial-crime
+url: http://localhost:9105
+status: active
+use_when: >-
+  A client's sanctions and financial crime screening status, and the date its next periodic review is due.
+not_for:
+  - Why a payment is on hold, unless the question is about screening
+  - Legal or regulatory advice
+examples:
+  - Has Globex SG been screened, and is it clear?
+  - When is Northwind's next periodic review?
+facts:
+  client: The client group, such as Acme
+  client_entity: One legal entity of a client, such as Acme UK
+read_only: true
+timeout_s: 20

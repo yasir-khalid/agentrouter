@@ -1,0 +1,16 @@
+id: liquidity
+name: Liquidity
+version: 1.0.0
+owner: treasury
+url: http://localhost:9104
+status: active
+use_when: >-
+  Our own cash positions by currency and region: how much we hold in a currency, and where.
+not_for:
+  - Balances or payments of a client
+  - Forecasts, rates or investment advice
+examples:
+  - What is our HKD position?
+  - How much sterling do we have in London?
+read_only: true
+timeout_s: 20
