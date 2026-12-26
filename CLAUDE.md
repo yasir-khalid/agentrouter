@@ -7,6 +7,7 @@ An orchestrator over A2A 1.0 agents: LangGraph state machine plus a ledger. Read
 - `uv run pytest` (offline, about 12 s, 4 workers), `uv run ruff check . && uv run ruff format .`
 - `uv run agentrouter eval validate` after touching `evals/`, prompts' schemas or demo agents
 - `uv run agentrouter eval coverage` after adding or renaming a case
+- `uv run python docs/diagrams/build.py [name]` redraws the PNGs in `docs/images` (needs Chrome). No Mermaid in the docs.
 - Never run `agentrouter eval run` unless asked: it calls paid models
 
 ## Rules that must keep holding

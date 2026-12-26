@@ -2,22 +2,10 @@
 
 ## One message, one run
 
-```mermaid
-flowchart LR
-  M([user message]) --> B[begin<br/>expire old questions]
-  B -- first message --> P
-  B --> I[interpret<br/><i>model</i>]
-  I --> A[apply<br/>check ids, change ledger]
-  A -- new question --> P[plan<br/><i>model</i>, then validate]
-  A --> D{ready tasks?}
-  P --> D
-  D -- one Send per task --> R[run_task<br/>A2A call]
-  R --> S[settle<br/>questions, failures, needs]
-  S -- replan --> P
-  S --> D
-  D -- none --> W[respond<br/><i>model</i> only to merge]
-  W --> E([reply])
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/turn-dark.png">
+  <img alt="One message goes through interpret, plan, validate, run, settle and respond. Code can send a plan back for one repair, start the next tasks, or plan once more when an agent declines or needs something else." src="images/turn-light.png">
+</picture>
 
 Each conversation is a LangGraph thread. State is written to disk before each step starts (`durability="sync"`).
 
@@ -39,18 +27,10 @@ Each conversation is a LangGraph thread. State is written to disk before each st
 
 A task's state decides what may happen to it:
 
-```mermaid
-stateDiagram-v2
-  [*] --> pending
-  pending --> completed
-  pending --> input_required: agent asks
-  input_required --> pending: answered
-  pending --> failed
-  pending --> rejected: not mine
-  pending --> skipped: a dependency died
-  input_required --> canceled: user, correction or expiry
-  completed --> stale: a fact it used changed
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/states-dark.png">
+  <img alt="Task states: pending leads to completed, input required, or failed, rejected and skipped. An answered question returns the same task to pending. Completed tasks can become stale, paused ones canceled." src="images/states-light.png">
+</picture>
 
 `replaced_by` points from an outdated task to its replacement, so an old id always leads to the current result.
 
