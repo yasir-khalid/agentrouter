@@ -1,0 +1,92 @@
+# Every behaviour the suite must cover. `eval validate` fails if one has fewer cases than `min`.
+groups:
+  Routing:
+    - {id: route-briefing, text: Right single agent for client briefing, min: 3}
+    - {id: route-payments, text: Right single agent for payments, min: 3}
+    - {id: route-trade, text: Right single agent for trade finance, min: 3}
+    - {id: route-liquidity, text: Right single agent for liquidity, min: 3}
+    - {id: route-compliance, text: Right single agent for compliance, min: 3}
+    - {id: route-unnamed, text: Questions that never name the domain, min: 5}
+    - {id: route-similar, text: Two agents that look similar and "not for" is respected, min: 3}
+    - {id: route-none, text: No agent fits so it says so and calls nobody, min: 3}
+    - {id: route-dominant, text: Compound question where one half dominates still finds the second agent, min: 3}
+    - {id: route-named, text: Explicit request for a named agent, min: 2}
+    - {id: route-padded-40, text: Catalogue padded with 40 distractor agents, min: 2}
+    - {id: route-padded-100, text: Catalogue padded with 100 distractor agents, min: 2}
+    - {id: route-join, text: Before and after adding trade finance only the intended questions move, min: 4}
+    - {id: route-greedy, text: A greedy agent description does not steal traffic, min: 2}
+  Multi-agent:
+    - {id: multi-parallel, text: Two independent parts run in parallel}
+    - {id: multi-sequence, text: Second part needs the first's result so it runs after it and receives it}
+    - {id: multi-mixed, text: Two in parallel then a third that uses both}
+    - {id: multi-need, text: Need discovered along the way adds one task within limits}
+    - {id: multi-no-false-dependency, text: No false dependency}
+    - {id: multi-no-missed-dependency, text: No missed dependency}
+    - {id: multi-no-extra, text: No extra agents}
+    - {id: multi-no-duplicate, text: No duplicate calls}
+    - {id: multi-limit, text: A request needing more than 5 tasks is limited and says so}
+    - {id: multi-disagree, text: Two agents disagree and both are shown}
+  Clarification:
+    - {id: ask-partial, text: One agent asks while the other finishes}
+    - {id: ask-resume, text: Answer resumes only the asking task}
+    - {id: ask-known, text: Answer already known so it does not ask}
+    - {id: ask-two-different, text: Two different questions at once}
+    - {id: ask-same, text: The same question from two agents}
+    - {id: ask-vague, text: Vague answer}
+    - {id: ask-wrong, text: Wrong answer}
+    - {id: ask-skip, text: Skip it}
+    - {id: ask-limit, text: Two-round limit}
+    - {id: ask-expired, text: Expired question}
+    - {id: ask-plus-new, text: Answer plus a new question in one message}
+    - {id: ask-ignored, text: User changes the subject then comes back to the question}
+  Follow-up:
+    - {id: follow-one, text: Concerns only one of two earlier agents}
+    - {id: follow-both, text: Concerns both}
+    - {id: follow-stored, text: Answerable from stored results with no agent call}
+    - {id: follow-pronoun, text: Pronouns such as "it" and "the other one", min: 2}
+    - {id: follow-far-back, text: Reference to a result several turns back}
+    - {id: follow-ambiguous, text: Ambiguous reference so it asks}
+    - {id: follow-chain, text: Dependent chain that starts from an earlier result}
+  Correction and cancel:
+    - {id: fix-rerun, text: Changed fact reruns only affected tasks and their dependents}
+    - {id: fix-paused, text: Correction while a task is paused}
+    - {id: fix-back, text: User corrects back again}
+    - {id: fix-cancel, text: Cancel an open task}
+  Failure:
+    - {id: fail-timeout-alone, text: Timeout alone}
+    - {id: fail-timeout-next, text: Timeout next to a healthy agent}
+    - {id: fail-error-alone, text: Error alone}
+    - {id: fail-error-next, text: Error next to a healthy agent}
+    - {id: fail-notmine-alone, text: Not mine alone}
+    - {id: fail-notmine-next, text: Not mine next to a healthy agent}
+    - {id: fail-chain, text: First step of a chain fails so the second is skipped and nothing is invented}
+    - {id: fail-injection, text: Agent output contains instructions}
+    - {id: fail-empty, text: Agent returns an empty answer}
+    - {id: fail-huge, text: Agent returns a huge answer}
+    - {id: fail-disabled, text: Agent disabled mid-conversation}
+  Answer quality:
+    - {id: answer-exact, text: Amounts dates and ids copied exactly}
+    - {id: answer-coverage, text: Partial coverage kept in the merged answer}
+    - {id: answer-attributed, text: Each part attributed to its agent}
+    - {id: answer-nothing-added, text: Nothing added that no agent said}
+  Long conversations:
+    - {id: long-four-turns, text: The four-turn script}
+    - {id: long-ten-turns, text: A ten-turn mixed conversation}
+    - {id: long-crash, text: A conversation with a crash and resume in the middle}
+
+# "Why Do Multi-Agent LLM Systems Fail?", arXiv 2503.13657v3 (MAST).
+mast:
+  FM-1.1: Disobey task specification
+  FM-1.2: Disobey role specification
+  FM-1.3: Step repetition
+  FM-1.4: Loss of conversation history
+  FM-1.5: Unaware of termination conditions
+  FM-2.1: Conversation reset
+  FM-2.2: Fail to ask for clarification
+  FM-2.3: Task derailment
+  FM-2.4: Information withholding
+  FM-2.5: Ignored other agent's input
+  FM-2.6: Reasoning-action mismatch
+  FM-3.1: Premature termination
+  FM-3.2: No or incomplete verification
+  FM-3.3: Incorrect verification

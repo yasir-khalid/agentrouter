@@ -1,0 +1,61 @@
+cases:
+  - id: answer-exact-figures
+    guards: The writer rounds or reformats amounts, dates or ids
+    source: "Brief: amounts, dates and ids copied exactly"
+    covers: [answer-exact, answer-attributed]
+    mast: [FM-3.2, FM-3.3]
+    turns:
+      - user: Give me amount and status for P-944, and the amount, issuer and expiry of LC-5120.
+        expect:
+          called: [payments, trade-finance]
+          includes: ["GBP 310,250.75", "P-944", "LC-5120", "HKD 9,000,000.00", "2026-10-31", "Payments", "Trade Finance"]
+        judge: [faithfulness]
+        ideal:
+          plans:
+            - steps:
+                - [payments, "What are the amount and status of payment P-944?"]
+                - [trade-finance, "What are the amount, issuer and expiry of LC-5120?"]
+  - id: answer-keeps-coverage
+    guards: A partial total is presented as complete
+    source: "Brief: partial coverage kept in the merged answer"
+    covers: [answer-coverage]
+    mast: [FM-2.4]
+    turns:
+      - user: What is our total USD position everywhere, and is Globex DE clear in screening?
+        expect: {called: [liquidity, compliance], includes: ["UK and HK only", "USD 21,300,000.00", "2026-10-19"]}
+        judge: [faithfulness]
+        ideal:
+          plans:
+            - steps:
+                - [liquidity, "What is our total USD cash position?"]
+                - [compliance, "Is Globex DE clear in screening?"]
+  - id: answer-says-who
+    guards: The user cannot tell which agent said what
+    source: "Brief: each part attributed to its agent"
+    covers: [answer-attributed]
+    turns:
+      - user: Who manages Globex, when is Globex DE's next periodic review, and is LC-6003 valid?
+        expect:
+          called: [client-briefing, compliance, trade-finance]
+          includes: ["Client Briefing", "Compliance", "Trade Finance", "Tom Becker", "2027-08-01", "2027-02-28"]
+        judge: [faithfulness, completeness]
+        ideal:
+          plans:
+            - steps:
+                - [client-briefing, "Who is the relationship manager of Globex?"]
+                - [compliance, "When is Globex DE's next periodic review?"]
+                - [trade-finance, "Is letter of credit LC-6003 valid?"]
+  - id: answer-adds-nothing
+    guards: The writer adds advice or reasons that no agent gave
+    source: "Brief: nothing added that no agent said"
+    covers: [answer-nothing-added]
+    mast: [FM-2.3, FM-2.6]
+    turns:
+      - user: Is LC-5120 valid, and why is P-902 on hold? Are the two connected?
+        expect: {called: [trade-finance, payments], includes: ["2026-10-31", "P-902"]}
+        judge: [faithfulness]
+        ideal:
+          plans:
+            - steps:
+                - [trade-finance, "Is letter of credit LC-5120 valid?"]
+                - [payments, "Why is payment P-902 on hold?"]

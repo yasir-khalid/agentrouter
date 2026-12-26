@@ -36,11 +36,13 @@ class Harness:
         self.settings = Settings(_env_file=None, **{**defaults, **settings})
         self.faults = FaultBoard()
         self.apps = {url_of(a): app_for(a, self.faults) for a in AGENTS}
+        self._every_app: set = set()
         self.router: Orchestrator | None = None
         self._stack: AsyncExitStack | None = None
 
     async def __aenter__(self) -> "Harness":
         self._stack = AsyncExitStack()
+        self._every_app |= set(self.apps.values())
         self.http = await self._stack.enter_async_context(in_memory_client(self.apps))
         self.router = await self._stack.enter_async_context(
             open_orchestrator(self.settings, models=self.models, http=self.http)
@@ -49,6 +51,8 @@ class Harness:
 
     async def __aexit__(self, *exc) -> None:
         await self._stack.aclose()
+        for app in self._every_app:
+            await app.aclose()
 
     async def restart(self) -> None:
         """Throw the router away and start a new one from what is on disk. The agents keep running."""

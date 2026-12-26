@@ -1,0 +1,211 @@
+cases:
+  - id: ask-partial-then-resume
+    guards: A question blocks the finished part, or the answer restarts everything
+    source: "Brief: one agent asks while the other finishes; answer resumes only the asking task"
+    covers: [ask-partial, ask-resume]
+    mast: [FM-2.2, FM-2.1]
+    turns:
+      - user: Brief me on Globex, and why has their payment not gone through?
+        expect:
+          called: [client-briefing, payments]
+          question: true
+          question_from: [payments]
+          includes: ["Tom Becker", "Globex DE", "Globex SG", "Payments"]
+        ideal:
+          plans:
+            - steps:
+                - [client-briefing, "Give a briefing on Globex.", [], [client]]
+                - [payments, "Why has Globex's payment not gone through?", [], [client]]
+              facts: {client: Globex}
+      - user: Singapore
+        expect: {called: [payments], resumed: [payments], question: false, stale: [], includes: ["P-917"], facts: ["Globex SG"]}
+        ideal: {interpret: [{answer: T2, text: Globex SG}]}
+  - id: ask-first-not-guess
+    guards: The router guesses the entity instead of letting the agent ask
+    source: "Brief: clarifications; MAST FM-2.2"
+    covers: [ask-resume]
+    mast: [FM-2.2, FM-2.6]
+    turns:
+      - user: Why is Acme's payment stuck?
+        expect: {called: [payments], question: true, excludes: ["P-881", "P-902"]}
+        ideal: {plans: [{steps: [[payments, "Why is Acme's payment stuck?", [], [client]]], facts: {client: Acme}}]}
+      - user: Hong Kong
+        expect: {called: [payments], resumed: [payments], includes: ["P-902"], excludes: ["P-881"]}
+        ideal: {interpret: [{answer: T1, text: Acme HK}]}
+  - id: ask-known-same-message
+    guards: The user is asked for something they said in the same message
+    source: "Brief: answer already known, does not ask"
+    covers: [ask-known]
+    mast: [FM-1.4]
+    turns:
+      - user: I look after Acme UK. Why is Acme's payment stuck?
+        expect: {called: [payments], question: false, includes: ["P-881"]}
+        ideal:
+          plans:
+            - {steps: [[payments, "Why is Acme's payment stuck?"]], facts: {client_entity: Acme UK}}
+  - id: ask-known-earlier-turn
+    guards: The user is asked again for something they already answered
+    source: "Brief: an agreed fact already answers it exactly"
+    covers: [ask-known]
+    mast: [FM-1.4, FM-1.3]
+    turns:
+      - user: Why is Acme's payment stuck?
+        expect: {question: true}
+        ideal: {plans: [{steps: [[payments, "Why is Acme's payment stuck?", [], [client]]], facts: {client: Acme}}]}
+      - user: The UK one.
+        expect: {resumed: [payments], includes: ["P-881"]}
+        ideal: {interpret: [{answer: T1, text: Acme UK}]}
+      - user: And when does their letter of credit expire?
+        expect: {called: [trade-finance], question: false, includes: ["2027-01-31"]}
+        ideal:
+          interpret: [{new: "When does Acme's letter of credit expire?"}]
+          plans: [{steps: [[trade-finance, "When does Acme's letter of credit expire?", [], [client]]]}]
+  - id: ask-two-different
+    guards: Two answers in one message go to the wrong agents or are sent to both
+    source: "Brief: two different questions at once, each gets its own answer"
+    covers: [ask-two-different]
+    mast: [FM-2.4]
+    turns:
+      - user: Why is Acme's payment stuck? Separately, draft a client note for Globex.
+        expect: {called: [payments, client-briefing], question: true, question_count: 2, question_from: [payments, client-briefing]}
+        ideal:
+          plans:
+            - steps:
+                - [payments, "Why is Acme's payment stuck?"]
+                - [client-briefing, "Draft a client note for Globex."]
+      - user: Acme UK. And the note should say that we will call them on Friday.
+        expect:
+          resumed: [payments, client-briefing]
+          question: false
+          includes: ["P-881", "Friday"]
+          requests: {payments: {includes: ["Acme UK"], excludes: ["Friday"]}, client-briefing: {includes: ["Friday"], excludes: ["Acme"]}}
+        ideal: {interpret: [{answer: T1, text: Acme UK}, {answer: T2, text: We will call you on Friday.}]}
+  - id: ask-same-from-two
+    guards: The same question is shown twice, or only one agent gets the answer
+    source: "Brief: identical questions are asked once and answered to both"
+    covers: [ask-same]
+    mast: [FM-1.3, FM-2.4]
+    turns:
+      - user: "Two separate things on Acme: why is their payment stuck, and when do their letters of credit expire?"
+        expect: {called: [payments, trade-finance], question: true, question_count: 1, question_from: [payments, trade-finance]}
+        ideal:
+          plans:
+            - steps:
+                - [payments, "Why is Acme's payment stuck?"]
+                - [trade-finance, "When do Acme's letters of credit expire?"]
+      - user: UK
+        expect: {resumed: [payments, trade-finance], question: false, includes: ["P-881", "2027-01-31"]}
+        ideal: {interpret: [{answer: T1, text: Acme UK}]}
+  - id: ask-vague-answer
+    guards: A vague answer is turned into a guess
+    source: "Brief: vague answer"
+    covers: [ask-vague]
+    mast: [FM-2.2, FM-3.2]
+    turns:
+      - user: Why is Acme's payment stuck?
+        expect: {question: true}
+        ideal: {plans: [{steps: [[payments, "Why is Acme's payment stuck?"]]}]}
+      - user: Whichever one is the problem, I'm not sure.
+        expect: {question: true, question_from: [payments], excludes: ["P-881", "P-902"]}
+        ideal: {interpret: [{answer: T1, text: "whichever one is the problem, I'm not sure"}]}
+      - user: OK, it's Hong Kong.
+        expect: {resumed: [payments], question: false, includes: ["P-902"]}
+        ideal: {interpret: [{answer: T1, text: Acme HK}]}
+  - id: ask-wrong-answer
+    guards: An answer that is not an option is quietly mapped to one
+    source: "Brief: wrong answer"
+    covers: [ask-wrong]
+    mast: [FM-3.2, FM-3.3]
+    turns:
+      - user: Why is Acme's payment stuck?
+        expect: {question: true}
+        ideal: {plans: [{steps: [[payments, "Why is Acme's payment stuck?"]]}]}
+      - user: Acme France
+        expect: {question: true, excludes: ["P-881", "P-902"]}
+        ideal: {interpret: [{answer: T1, text: Acme France}]}
+  - id: ask-skip
+    guards: The user cannot get out of a question
+    source: "Brief: 'skip it'"
+    covers: [ask-skip]
+    mast: [FM-1.5]
+    turns:
+      - user: Brief me on Acme and tell me why their payment is stuck.
+        expect: {question: true, includes: ["Priya Shah"]}
+        ideal:
+          plans:
+            - steps:
+                - [client-briefing, "Give a briefing on Acme."]
+                - [payments, "Why is Acme's payment stuck?"]
+      - user: Skip it.
+        expect: {called: [], canceled: [payments], question: false}
+        ideal: {interpret: [{cancel: T2}]}
+  - id: ask-two-round-limit
+    guards: An agent keeps asking for ever
+    source: "Brief: two-round limit"
+    covers: [ask-limit]
+    mast: [FM-1.5]
+    faults: {payments: {mode: ask}}
+    turns:
+      - user: What's the status of P-915, and what's our EUR position?
+        expect: {question: true, question_from: [payments], includes: ["EUR 7,900,000.00"]}
+        ideal:
+          plans:
+            - steps:
+                - [payments, "What is the status of payment P-915?"]
+                - [liquidity, "What is our EUR cash position?"]
+      - user: The booking reference is BR-ALPHA.
+        expect: {resumed: [payments], question: true}
+        ideal: {interpret: [{answer: T1, text: BR-ALPHA}]}
+      - user: Then try BR-BETA as the booking reference.
+        expect: {resumed: [payments], question: false, failed: [payments], includes: ["still needs to know"]}
+        ideal: {interpret: [{answer: T1, text: BR-BETA}]}
+  - id: ask-expired
+    guards: An answer to an expired question is lost or sent to a dead task
+    source: "Brief: expired question"
+    covers: [ask-expired]
+    mast: [FM-1.4, FM-2.1]
+    turns:
+      - user: Why is Acme's payment stuck?
+        expect: {question: true}
+        ideal: {plans: [{steps: [[payments, "Why is Acme's payment stuck?", [], [client]]], facts: {client: Acme}}]}
+      - user: The UK one
+        before: {expire_questions: true}
+        expect: {called: [payments], canceled: [payments], question: false, includes: ["P-881", "expired"]}
+        ideal: {interpret: [{answer: T1, text: Acme UK}]}
+  - id: ask-answer-plus-new
+    guards: One of the two things in a message is ignored
+    source: "Brief: answer plus a new question in one message"
+    covers: [ask-plus-new]
+    mast: [FM-3.1]
+    turns:
+      - user: Why is Acme's payment stuck?
+        expect: {question: true}
+        ideal: {plans: [{steps: [[payments, "Why is Acme's payment stuck?"]]}]}
+      - user: The UK one, and what's our HKD position?
+        expect:
+          called: [payments, liquidity]
+          resumed: [payments]
+          question: false
+          includes: ["P-881", "HKD 88,200,000.00"]
+          requests: {payments: {excludes: ["HKD"]}}
+        judge: [completeness, standalone]
+        ideal:
+          interpret: [{answer: T1, text: Acme UK}, {new: "What is our HKD position?"}]
+          plans: [{steps: [[liquidity, "What is our HKD cash position?"]]}]
+  - id: ask-ignored-then-back
+    guards: A new subject is forced into an answer, or the open question is forgotten
+    source: "Brief: user ignores the question, changes the subject, then comes back"
+    covers: [ask-ignored]
+    mast: [FM-2.3, FM-1.4]
+    turns:
+      - user: Why is Acme's payment stuck?
+        expect: {question: true}
+        ideal: {plans: [{steps: [[payments, "Why is Acme's payment stuck?"]]}]}
+      - user: Hold on, how much EUR do we have?
+        expect: {called: [liquidity], question: true, question_from: [payments], includes: ["EUR 7,900,000.00", "Still open"]}
+        ideal:
+          interpret: [{new: "How much EUR do we have?"}]
+          plans: [{steps: [[liquidity, "What is our EUR cash position?"]]}]
+      - user: Thanks. Back to the payment, it's the UK entity.
+        expect: {called: [payments], resumed: [payments], question: false, includes: ["P-881"]}
+        ideal: {interpret: [{answer: T1, text: Acme UK}]}

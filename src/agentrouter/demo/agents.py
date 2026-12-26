@@ -6,6 +6,7 @@ refuses only when a request is clearly about another agent's subject and not abo
 
 from agentrouter.demo import data
 from agentrouter.demo.base import Ask, Asked, Done, Fail, Outcome, Refuse, ask_entity
+from agentrouter.models import norm
 
 PAYMENT_WORDS = (
     r"payments?\b",
@@ -89,7 +90,8 @@ def client_briefing(asked: Asked) -> Outcome:
         )
     if not client:
         return Ask("Which client is this about?", "client", sorted(data.CLIENTS))
-    return Done(data.BRIEFINGS[client], data={"client": client})
+    clients = [c for c in data.CLIENTS if asked.says(rf"{norm(c)}\b")] or [client]
+    return Done("\n\n".join(data.BRIEFINGS[c] for c in clients), data={"clients": clients})
 
 
 # --- Payments -------------------------------------------------------------------------
@@ -101,7 +103,9 @@ def _payment_line(p: dict, asked: Asked) -> tuple[str, list[str]]:
         return f"{head} completed on {p['paid_on']}.", []
     if p["status"] == "scheduled":
         return f"{head} is scheduled for {p['due']}. There is no hold on it.", []
-    line = f"{head} is on hold. It was put on hold on {p['held_on']} because of {p['reason']}. It was due on {p['due']}."
+    line = f"{head} is on hold because of {p['reason']}. It was due on {p['due']}."
+    if asked.says(r"when", r"since", r"how long", r"dates?\b", r"what day"):
+        line += f" It was put on hold on {p['held_on']}."
     if p.get("lc") and asked.says(
         r"release", r"resolve", r"clear(?:ed)?\b", r"fix", r"unblock", r"what (?:is|does it) need"
     ):
@@ -131,7 +135,7 @@ def payments(asked: Asked) -> Outcome:
     lines, needs = zip(*(_payment_line(p, asked) for p in found), strict=True)
     return Done(
         "\n".join(lines),
-        data={"payments": [{k: v for k, v in p.items() if k != "reason"} for p in found]},
+        data={"payments": [{k: v for k, v in p.items() if k not in {"reason", "held_on"}} for p in found]},
         needs=[n for group in needs for n in group],
     )
 

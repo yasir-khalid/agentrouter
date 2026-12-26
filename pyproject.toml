@@ -43,12 +43,14 @@ packages = ["src/agentrouter"]
 dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
+    "pytest-xdist>=3.9.0",
     "ruff>=0.17.8",
 ]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+addopts = "-n 4"
 filterwarnings = ["ignore::DeprecationWarning"]
 
 [tool.ruff]

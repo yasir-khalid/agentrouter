@@ -1,0 +1,165 @@
+cases:
+  - id: follow-one-of-two
+    guards: A follow-up about one result also goes to the other agent, or loses the A2A context
+    source: "Brief: concerns only one of two earlier agents"
+    covers: [follow-one]
+    mast: [FM-2.1, FM-1.4]
+    turns:
+      - user: Brief me on Northwind and tell me why P-944 is on hold.
+        expect: {called: [client-briefing, payments], includes: ["P-944"]}
+        ideal:
+          plans:
+            - steps:
+                - [client-briefing, "Give a briefing on Northwind."]
+                - [payments, "Why is payment P-944 on hold?"]
+      - user: Since when?
+        expect: {called: [payments], references: [payments], includes: ["2026-11-23"], requests: {payments: {includes: ["P-944"]}}}
+        judge: [standalone]
+        ideal: {interpret: [{follow_up: T2, text: "Since when is P-944 on hold?", requests: {T2: "Since when has payment P-944 been on hold?"}}]}
+  - id: follow-both-again
+    guards: A follow-up that concerns both agents reaches only one
+    source: "Brief: concerns both"
+    covers: [follow-both]
+    mast: [FM-3.1]
+    turns:
+      - user: What's our USD position, and is Initech clear in screening?
+        expect: {called: [liquidity, compliance]}
+        ideal:
+          plans:
+            - steps:
+                - [liquidity, "What is our USD cash position?"]
+                - [compliance, "What is Initech's screening status?"]
+      - user: Please ask both of them again to make sure nothing has changed.
+        expect: {called: [liquidity, compliance], references: [liquidity, compliance], includes: ["USD 21,300,000.00", "2026-09-30"]}
+        ideal:
+          interpret:
+            - follow_up: [T1, T2]
+              text: Has anything changed?
+              requests: {T1: "What is our USD cash position now?", T2: "What is Initech's screening status now?"}
+  - id: follow-both-other-client
+    guards: '"The same for" is answered for one of the two topics'
+    source: "Brief: concerns both"
+    covers: [follow-both]
+    mast: [FM-3.1]
+    turns:
+      - user: Brief me on Initech and give me its next periodic review date.
+        expect: {called: [client-briefing, compliance]}
+        ideal:
+          plans:
+            - steps:
+                - [client-briefing, "Give a briefing on Initech."]
+                - [compliance, "When is Initech's next periodic review?"]
+      - user: Now the same two things for Northwind.
+        expect: {called: [client-briefing, compliance], includes: ["2026-12-08", "2026-11-30"]}
+        judge: [standalone]
+        ideal:
+          interpret: [{new: "Brief me on Northwind and give its next periodic review date."}]
+          plans:
+            - steps:
+                - [client-briefing, "Give a briefing on Northwind."]
+                - [compliance, "When is Northwind's next periodic review?"]
+  - id: follow-stored-compare
+    guards: Agents are called again for something the ledger already holds
+    source: "Brief: answerable from stored results with no agent call"
+    covers: [follow-stored]
+    mast: [FM-1.3, FM-1.4]
+    turns:
+      - user: Brief me on Acme and tell me what's happening with P-881.
+        expect: {called: [client-briefing, payments]}
+        ideal:
+          plans:
+            - steps:
+                - [client-briefing, "Give a briefing on Acme."]
+                - [payments, "What is the status of payment P-881?"]
+      - user: Which is larger, that payment or their facilities?
+        expect: {called: [], includes: ["GBP 2,450,000.00", "GBP 40,000,000.00"], question: false}
+        judge: [faithfulness]
+        ideal: {interpret: [{follow_up: [T1, T2], text: "Which is larger, payment P-881 or Acme's facilities?", stored: true}]}
+  - id: follow-pronoun-it
+    guards: '"It" is passed on to the agent unresolved'
+    source: "Brief: pronouns"
+    covers: [follow-pronoun]
+    mast: [FM-2.4]
+    turns:
+      - user: Why is P-944 on hold?
+        expect: {called: [payments]}
+        ideal: {plans: [{steps: [[payments, "Why is payment P-944 on hold?"]]}]}
+      - user: When was it put on hold?
+        expect: {called: [payments], references: [payments], requests: {payments: {includes: ["P-944"]}}, includes: ["2026-11-23"]}
+        judge: [standalone]
+        ideal: {interpret: [{follow_up: T1, requests: {T1: "When was payment P-944 put on hold?"}}]}
+  - id: follow-pronoun-other-one
+    guards: '"The other one" is answered for the same entity again'
+    source: "Brief: pronouns, 'the other one'"
+    covers: [follow-pronoun]
+    mast: [FM-1.4]
+    turns:
+      - user: Why is Acme's payment stuck?
+        expect: {question: true}
+        ideal: {plans: [{steps: [[payments, "Why is Acme's payment stuck?", [], [client]]], facts: {client: Acme}}]}
+      - user: UK
+        expect: {includes: ["P-881"]}
+        ideal: {interpret: [{answer: T1, text: Acme UK}]}
+      - user: And the other one?
+        expect: {called: [payments], includes: ["P-902"], excludes: ["P-881"], question: false}
+        ideal:
+          interpret: [{new: "Why is Acme HK's payment stuck?"}]
+          plans: [{steps: [[payments, "Why is Acme HK's payment stuck?", [], [client_entity]]], facts: {client_entity: Acme HK}}]
+  - id: follow-far-back
+    guards: Only the last result can be referred to
+    source: "Brief: a reference to a result several turns back"
+    covers: [follow-far-back]
+    mast: [FM-1.4]
+    turns:
+      - user: Is LC-6003 valid?
+        expect: {called: [trade-finance]}
+        ideal: {plans: [{steps: [[trade-finance, "Is letter of credit LC-6003 valid?"]]}]}
+      - user: What's our GBP position?
+        expect: {called: [liquidity]}
+        ideal: {interpret: [{new: "What is our GBP position?"}], plans: [{steps: [[liquidity, "What is our GBP cash position?"]]}]}
+      - user: Is Initech clear in screening?
+        expect: {called: [compliance]}
+        ideal: {interpret: [{new: "Is Initech clear in screening?"}], plans: [{steps: [[compliance, "Is Initech clear in screening?"]]}]}
+      - user: Who is Initech's relationship manager?
+        expect: {called: [client-briefing]}
+        ideal: {interpret: [{new: "Who is Initech's relationship manager?"}], plans: [{steps: [[client-briefing, "Who is Initech's relationship manager?"]]}]}
+      - user: Going back to that letter of credit I asked about at the start, who issued it and for how much?
+        expect: {not_called: [payments, liquidity, compliance, client-briefing], includes: ["Rheinbank", "EUR 1,200,000.00"], question: false}
+        ideal: {interpret: [{follow_up: T1, text: "Who issued LC-6003 and for how much?", stored: true}]}
+  - id: follow-ambiguous
+    guards: One of two equally likely results is picked without asking
+    source: "Brief: ambiguous reference, asks"
+    covers: [follow-ambiguous]
+    mast: [FM-2.2]
+    turns:
+      - user: Why is P-881 on hold?
+        expect: {called: [payments]}
+        ideal: {plans: [{steps: [[payments, "Why is payment P-881 on hold?"]]}]}
+      - user: And why is P-944 on hold?
+        expect: {called: [payments]}
+        ideal: {interpret: [{new: "Why is payment P-944 on hold?"}], plans: [{steps: [[payments, "Why is payment P-944 on hold?"]]}]}
+      - user: One of those two worries me. When was that one put on hold?
+        expect: {called: [], includes: ["P-881", "P-944", "?"]}
+        ideal: {interpret: [{unclear: "Which payment do you mean?", choices: [P-881, P-944]}]}
+  - id: follow-chain-from-earlier
+    guards: A chain does not use the earlier result, or runs out of order
+    source: "Brief: dependent chain that starts from an earlier result"
+    covers: [follow-chain, multi-sequence]
+    mast: [FM-2.4, FM-2.5]
+    turns:
+      - user: Why is payment P-881 stuck?
+        expect: {called: [payments], includes: ["LC-4471"]}
+        ideal: {plans: [{steps: [[payments, "Why is payment P-881 stuck?"]]}]}
+      - user: Is the letter of credit behind that still valid? Then draft a note to Acme with what you find.
+        expect:
+          called: [trade-finance, client-briefing]
+          order: [[trade-finance, client-briefing]]
+          requests: {trade-finance: {includes: ["LC-4471"]}, client-briefing: {includes: ["2027-01-31"]}}
+          includes: ["2027-01-31"]
+        judge: [faithfulness, standalone]
+        ideal:
+          interpret: [{new: "Is letter of credit LC-4471 behind payment P-881 still valid? Then draft a note to Acme with the answer."}]
+          plans:
+            - steps:
+                - [trade-finance, "Is letter of credit LC-4471 behind payment P-881 still valid?", [T1]]
+                - [client-briefing, "Draft a client note for Acme about the validity of LC-4471.", [s1]]

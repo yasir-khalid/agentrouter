@@ -1,0 +1,118 @@
+"""Check the eval files without calling a model."""
+
+import asyncio
+import json
+import logging
+from collections import Counter
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+from agentrouter.demo import base, data
+from agentrouter.demo.agents import AGENTS
+from agentrouter.evals.catalogue import distractors
+from agentrouter.evals.ideal import replay
+from agentrouter.evals.schema import Case, load_cases, load_requirements
+from agentrouter.registry import Manifest, lint
+from agentrouter.respond import figures
+
+
+@dataclass
+class SuiteReport:
+    cases: int = 0
+    turns: int = 0
+    errors: list[str] = field(default_factory=list)
+    summary: str = ""
+
+
+def _known_figures() -> set[str]:
+    """Every id, amount and date the demo agents can say."""
+    rows = [data.BRIEFINGS, data.PAYMENTS, data.LETTERS_OF_CREDIT, data.LIQUIDITY, data.COMPLIANCE]
+    return figures(json.dumps(rows)) | figures(data.LIQUIDITY_AS_OF)
+
+
+def _agent_names(case: Case) -> set[str]:
+    want = [t.expect for t in case.turns]
+    out = set(case.faults)
+    for turn, e in zip(case.turns, want, strict=True):
+        out |= {*(e.called or []), *e.not_called, *e.calls, *e.resumed, *e.references, *(e.stale or [])}
+        out |= {*e.canceled, *e.failed, *e.skipped, *e.question_from, *e.requests}
+        out |= {a for pair in [*e.order, *e.parallel] for a in pair}
+        out |= {*turn.before.disable, *turn.before.enable, *turn.before.faults}
+        out |= {turn.before.crash_before} - {None}
+    return out
+
+
+def validate_suite(directory: Path, *, play_ideal: bool = True) -> SuiteReport:
+    evals_dir = directory.parent
+    loaded, errors = load_cases(directory)
+    needs = load_requirements(evals_dir / "requirements.yaml")
+    report = SuiteReport(len(loaded), sum(len(c.turns) for _, c in loaded), errors)
+
+    extra = {p.stem: yaml.safe_load(p.read_text("utf-8")) for p in (evals_dir / "agents").glob("*.yaml")}
+    pool = distractors(evals_dir / "agents", 100)
+    if len(pool) < 100:
+        errors.append(f"distractors.txt has {len(pool)} agents, 100 are needed")
+    for body in [*extra.values(), *pool]:
+        for problem in lint(Manifest.model_validate({**body, "url": "http://127.0.0.1:1"})):
+            errors.append(f"extra agent {body['id']}: {problem}")
+
+    for case_id, count in Counter(c.id for _, c in loaded).items():
+        if count > 1:
+            errors.append(f"{case_id}: the id is used {count} times")
+    rows = {r.id: r for group in needs.groups.values() for r in group}
+    covered: Counter[str] = Counter()
+    modes: Counter[str] = Counter()
+    known = _known_figures()
+    for file, case in loaded:
+        where = f"{file}: {case.id}"
+        covered.update(set(case.covers))
+        modes.update(set(case.mast))
+        errors += [f"{where}: unknown requirement {r!r}" for r in case.covers if r not in rows]
+        errors += [f"{where}: unknown failure mode {m!r}" for m in case.mast if m not in needs.mast]
+        errors += [f"{where}: no file evals/agents/{a}.yaml" for a in case.agents.add if a not in extra]
+        present = {
+            *AGENTS,
+            *(extra[a]["id"] for a in case.agents.add if a in extra),
+            *(d["id"] for d in pool[: case.agents.distractors]),
+        }
+        errors += [f"{where}: unknown agent {a!r}" for a in sorted(_agent_names(case) - present)]
+        for n, turn in enumerate(case.turns, 1):
+            modes_used = [
+                f.mode for f in [*case.faults.values(), *(f for f in turn.before.faults.values() if f)]
+            ]
+            errors += [f"{where}: unknown fault {m!r}" for m in modes_used if m not in base.FAULTS]
+            if not turn.expect.model_dump(exclude_defaults=True):
+                errors.append(f"{where}: turn {n} expects nothing")
+            wanted = [*turn.expect.includes, *(o for options in turn.expect.includes_any for o in options)]
+            stray = {f for text in wanted for f in figures(text)} - known
+            if stray:
+                errors.append(f"{where}: turn {n} expects {sorted(stray)}, which no demo agent can say")
+    for need in rows.values():
+        if covered[need.id] < need.min:
+            errors.append(f"requirement {need.id} has {covered[need.id]} of {need.min} cases: {need.text}")
+    errors += [f"failure mode {m} has no case: {name}" for m, name in needs.mast.items() if not modes[m]]
+
+    if play_ideal and not errors:
+        errors += asyncio.run(_replay_all(loaded, evals_dir))
+    report.summary = (
+        f"All {len(rows)} requirements and {len(needs.mast)} failure modes have cases, "
+        "and a perfect model would pass every case."
+    )
+    return report
+
+
+async def _replay_all(loaded: list[tuple[str, Case]], evals_dir: Path) -> list[str]:
+    gate = asyncio.Semaphore(8)
+    logging.disable(logging.ERROR)  # injected faults are noisy on purpose
+
+    async def one(file: str, case: Case) -> list[str]:
+        async with gate:
+            return [f"{file}: {case.id}: {p}" for p in await replay(case, evals_dir)]
+
+    try:
+        found = await asyncio.gather(*(one(f, c) for f, c in loaded))
+    finally:
+        logging.disable(logging.NOTSET)
+    return [p for problems in found for p in problems]

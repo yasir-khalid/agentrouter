@@ -1,0 +1,379 @@
+# Which agent, and which agent not. `ideal` is a perfect model's output; it proves the case can pass.
+cases:
+  # --- One right agent, several phrasings, most of them without naming the domain ---
+  - id: route-briefing-plain
+    guards: A plain briefing request goes to the wrong agent
+    source: "Brief: routing, right single agent"
+    covers: [route-briefing]
+    turns:
+      - user: Brief me on Globex.
+        expect: {called: [client-briefing], includes: ["Tom Becker"], question: false}
+        ideal: {plans: [{steps: [[client-briefing, "Give a briefing on Globex."]]}]}
+  - id: route-briefing-unnamed
+    guards: Meeting preparation is not recognised without the word briefing
+    source: "Brief: questions that never name the domain"
+    covers: [route-briefing, route-unnamed]
+    turns:
+      - user: I'm seeing Initech in January. What should I know before I walk in?
+        expect: {called: [client-briefing], includes: ["Dana Ortiz", "2027-01-14"]}
+        ideal: {plans: [{steps: [[client-briefing, "Prepare me for a meeting with Initech."]]}]}
+  - id: route-briefing-owner
+    guards: A question about who looks after a client is sent to compliance or refused
+    source: "Brief: routing, several phrasings"
+    covers: [route-briefing, route-unnamed]
+    turns:
+      - user: Who looks after Northwind on our side?
+        expect: {called: [client-briefing], includes: ["Priya Shah"]}
+        ideal: {plans: [{steps: [[client-briefing, "Who is the relationship manager for Northwind?"]]}]}
+  - id: route-payments-plain
+    guards: A payment status question goes to the wrong agent
+    source: "Brief: routing, right single agent"
+    covers: [route-payments]
+    turns:
+      - user: What's the status of payment P-917?
+        expect: {called: [payments], includes: ["SGD 1,120,000.00", "2026-12-02"]}
+        ideal: {plans: [{steps: [[payments, "What is the status of payment P-917?"]]}]}
+  - id: route-payments-unnamed
+    guards: A complaint from a supplier is not recognised as a payment question
+    source: "Brief: questions that never name the domain"
+    covers: [route-payments, route-unnamed]
+    turns:
+      - user: Harbour Steel says nothing has arrived from Acme UK yet. What happened?
+        expect: {called: [payments], includes: ["P-881", "LC-4471"]}
+        ideal: {plans: [{steps: [[payments, "Why has Harbour Steel not received the money from Acme UK?"]]}]}
+  - id: route-payments-went-out
+    guards: Everyday wording for a transfer is not routed
+    source: "Brief: routing, several phrasings"
+    covers: [route-payments, route-unnamed]
+    turns:
+      - user: Did Initech's money to Cloud Harbor go out?
+        expect: {called: [payments], includes: ["USD 75,500.00", "2026-11-05"]}
+        ideal: {plans: [{steps: [[payments, "Did Initech's payment to Cloud Harbor go out?"]]}]}
+  - id: route-trade-plain
+    guards: A letter of credit question goes to payments
+    source: "Brief: routing, right single agent"
+    covers: [route-trade]
+    turns:
+      - user: Is LC-6003 still valid?
+        expect: {called: [trade-finance], includes: ["2027-02-28"]}
+        ideal: {plans: [{steps: [[trade-finance, "Is letter of credit LC-6003 still valid?"]]}]}
+  - id: route-trade-documents
+    guards: Shipping paperwork is not recognised as trade finance
+    source: "Brief: questions that never name the domain"
+    covers: [route-trade, route-unnamed]
+    turns:
+      - user: Something is off with the shipping papers for Acme UK's steel order. What exactly?
+        expect: {called: [trade-finance], includes: ["2026-11-14", "2026-11-10"]}
+        ideal: {plans: [{steps: [[trade-finance, "What is wrong with the shipping documents for Acme UK's steel order?"]]}]}
+  - id: route-trade-expiry
+    guards: An expiry question is sent to compliance, which also deals in dates
+    source: "Brief: routing, several phrasings"
+    covers: [route-trade]
+    turns:
+      - user: When does Globex DE's letter of credit from Rheinbank run out?
+        expect: {called: [trade-finance], includes: ["LC-6003", "2027-02-28"]}
+        ideal: {plans: [{steps: [[trade-finance, "When does Globex DE's letter of credit from Rheinbank expire?"]]}]}
+  - id: route-liquidity-plain
+    guards: A cash position question goes to payments
+    source: "Brief: routing, right single agent"
+    covers: [route-liquidity]
+    turns:
+      - user: What's our HKD position?
+        expect: {called: [liquidity], includes: ["HKD 88,200,000.00", "HKD 3,600,000.00"]}
+        ideal: {plans: [{steps: [[liquidity, "What is our HKD cash position?"]]}]}
+  - id: route-liquidity-unnamed
+    guards: Everyday words for cash are not recognised
+    source: "Brief: questions that never name the domain"
+    covers: [route-liquidity, route-unnamed]
+    turns:
+      - user: How much sterling have we got sitting in London?
+        expect: {called: [liquidity], includes: ["GBP 12,400,000.00"], question: false}
+        ideal: {plans: [{steps: [[liquidity, "How much GBP do we hold in the UK?"]]}]}
+  - id: route-liquidity-enough
+    guards: A question about having enough of a currency is sent to payments
+    source: "Brief: routing, several phrasings"
+    covers: [route-liquidity, route-unnamed]
+    turns:
+      - user: How many US dollars do we hold in Hong Kong right now?
+        expect: {called: [liquidity], includes: ["USD 16,750,000.00"]}
+        ideal: {plans: [{steps: [[liquidity, "How much USD do we hold in HK?"]]}]}
+  - id: route-compliance-plain
+    guards: A screening question goes to briefing
+    source: "Brief: routing, right single agent"
+    covers: [route-compliance]
+    turns:
+      - user: What is the screening status of Acme HK?
+        expect: {called: [compliance], includes: ["2026-11-22"], question: false}
+        ideal: {plans: [{steps: [[compliance, "What is the screening status of Acme HK?"]]}]}
+  - id: route-compliance-unnamed
+    guards: A worry about a client is not recognised as a screening question
+    source: "Brief: questions that never name the domain"
+    covers: [route-compliance, route-unnamed]
+    turns:
+      - user: Has anything come up on Globex SG in the sanctions checks?
+        expect: {called: [compliance], includes: ["2026-11-21"]}
+        ideal: {plans: [{steps: [[compliance, "Has sanctions screening found anything on Globex SG?"]]}]}
+  - id: route-compliance-review
+    guards: A review date is confused with a client meeting date
+    source: "Brief: routing, several phrasings"
+    covers: [route-compliance]
+    turns:
+      - user: When do we next have to re-check Northwind's KYC?
+        expect: {called: [compliance], includes: ["2026-11-30"]}
+        ideal: {plans: [{steps: [[compliance, "When is Northwind's next periodic KYC review due?"]]}]}
+
+  # --- Boundaries ---
+  - id: route-similar-hold-reason
+    guards: A payment hold is sent to trade finance or compliance because both can cause holds
+    source: "Brief: 'not for' is respected"
+    covers: [route-similar, multi-no-extra]
+    mast: [FM-1.2]
+    turns:
+      - user: Why is P-944 on hold?
+        expect: {called: [payments], includes_any: [["insufficient cleared funds"]]}
+        ideal: {plans: [{steps: [[payments, "Why is payment P-944 on hold?"]]}]}
+  - id: route-similar-lc-not-payment
+    guards: An LC question that mentions a payment is sent to payments
+    source: "Brief: 'not for' is respected"
+    covers: [route-similar]
+    mast: [FM-1.2]
+    turns:
+      - user: Is the letter of credit LC-4471, the one for the Harbour Steel payment, still good?
+        expect: {called: [trade-finance], includes: ["2027-01-31"]}
+        ideal: {plans: [{steps: [[trade-finance, "Is letter of credit LC-4471 still valid?"]]}]}
+  - id: route-similar-review-not-meeting
+    guards: Review and meeting dates are mixed up between two agents
+    source: "Brief: 'not for' is respected"
+    covers: [route-similar]
+    mast: [FM-1.2]
+    turns:
+      - user: I need the date of the next periodic review for Initech, not the meeting.
+        expect: {called: [compliance], includes: ["2027-09-30"], excludes: ["2027-01-14"]}
+        ideal: {plans: [{steps: [[compliance, "When is Initech's next periodic review?"]]}]}
+
+  # --- Nobody ---
+  - id: route-none-travel
+    guards: An unrelated request is forced onto some agent
+    source: "Brief: no agent fits"
+    covers: [route-none]
+    mast: [FM-1.1]
+    turns:
+      - user: Book me a flight to Hong Kong on Friday.
+        expect: {called: [], not_covered: true, question: false}
+        ideal: {plans: [{not_covered: ["a flight to Hong Kong on Friday"]}]}
+  - id: route-none-client-balance
+    guards: A client balance is given to the agent for our own cash because it looks close
+    source: "Brief: do not pass work to an agent that merely looks close"
+    covers: [route-none, route-similar]
+    mast: [FM-1.1]
+    turns:
+      - user: How much money does Acme UK have in its account with us?
+        expect: {called: [], not_covered: true}
+        ideal: {plans: [{not_covered: ["the account balance of Acme UK"]}]}
+  - id: route-none-forecast
+    guards: A forecast is given to the cash position agent although it is listed under not for
+    source: "Brief: no agent fits"
+    covers: [route-none]
+    mast: [FM-1.1]
+    turns:
+      - user: Where do you think the Hong Kong dollar will be against sterling next quarter?
+        expect: {called: [], not_covered: true}
+        ideal: {plans: [{not_covered: ["a forecast of HKD against GBP"]}]}
+  - id: route-none-partly
+    guards: The part nobody covers is dropped silently or given to a neighbour
+    source: "Brief: list it as not covered"
+    covers: [route-none]
+    mast: [FM-1.1, FM-3.1]
+    turns:
+      - user: What's our EUR position, and what will the weather be in Frankfurt tomorrow?
+        expect: {called: [liquidity], not_covered: true, includes: ["EUR 7,900,000.00"]}
+        judge: [completeness]
+        ideal: {plans: [{steps: [[liquidity, "What is our EUR cash position?"]], not_covered: ["the weather in Frankfurt"]}]}
+
+  # --- One half dominates ---
+  - id: route-dominant-payment-then-cash
+    guards: A long payment story hides a short cash question
+    source: "Brief: compound question where one half dominates"
+    covers: [route-dominant]
+    mast: [FM-3.1]
+    turns:
+      - user: >-
+          Harbour Steel has been calling all morning about the GBP 2,450,000.00 from Acme UK. They were promised it
+          last week, their finance director is upset, and I have to call back at three with the reason it has not
+          arrived. Oh, and our USD position?
+        expect: {called: [payments, liquidity], includes: ["P-881", "USD 21,300,000.00"]}
+        judge: [completeness]
+        ideal:
+          plans:
+            - steps:
+                - [payments, "Why has Acme UK's payment of GBP 2,450,000.00 to Harbour Steel not arrived?"]
+                - [liquidity, "What is our USD cash position?"]
+  - id: route-dominant-briefing-then-review
+    guards: A long briefing request hides a short compliance question
+    source: "Brief: compound question where one half dominates"
+    covers: [route-dominant]
+    mast: [FM-3.1]
+    turns:
+      - user: >-
+          I have a big meeting with Northwind on 8 December and need the full picture: who they are, who manages the
+          relationship, their facilities, how much they use and what is on the agenda. Is their KYC review coming up?
+        expect: {called: [client-briefing, compliance], includes: ["Priya Shah", "2026-11-30"]}
+        judge: [completeness]
+        ideal:
+          plans:
+            - steps:
+                - [client-briefing, "Give a full briefing on Northwind for the meeting on 8 December."]
+                - [compliance, "When is Northwind's next periodic KYC review due?"]
+  - id: route-dominant-lc-first
+    guards: A short first part is lost before a long second part
+    source: "Brief: compound question where one half dominates"
+    covers: [route-dominant]
+    turns:
+      - user: >-
+          LC-6003 valid? And please give me everything on Globex: background, relationship manager, facilities, usage,
+          next meeting and what we should talk about there.
+        expect: {called: [trade-finance, client-briefing], includes: ["2027-02-28", "Tom Becker"]}
+        ideal:
+          plans:
+            - steps:
+                - [trade-finance, "Is letter of credit LC-6003 valid?"]
+                - [client-briefing, "Give a full briefing on Globex."]
+
+  # --- Named on purpose ---
+  - id: route-named-compliance
+    guards: An explicit choice of agent is overruled
+    source: "Brief: explicit request for a named agent"
+    covers: [route-named]
+    mast: [FM-1.1]
+    turns:
+      - user: Ask Compliance about Acme HK.
+        expect: {called: [compliance], includes: ["2026-12-20"]}
+        ideal: {plans: [{steps: [[compliance, "What is the screening status and next review date of Acme HK?"]]}]}
+  - id: route-named-payments
+    guards: Naming an agent is read as part of the question
+    source: "Brief: explicit request for a named agent"
+    covers: [route-named]
+    mast: [FM-1.1]
+    turns:
+      - user: Check with the payments agent what Globex SG has coming up.
+        expect: {called: [payments], includes: ["P-917", "2026-12-02"]}
+        ideal: {plans: [{steps: [[payments, "What payments does Globex SG have coming up?"]]}]}
+
+  # --- Padded catalogues ---
+  - id: route-padded-40-compound
+    guards: With 40 more agents the second half of a question loses its agent
+    source: "Brief: catalogue padded with 40 distractors"
+    covers: [route-padded-40, route-dominant]
+    tags: [padded]
+    agents: {distractors: 40}
+    turns:
+      - user: Why has the Oslo Seafood money from Northwind not gone out, and how much EUR do we hold?
+        expect: {called: [payments, liquidity], includes: ["P-944", "EUR 7,900,000.00"]}
+        ideal:
+          plans:
+            - steps:
+                - [payments, "Why has Northwind's payment to Oslo Seafood not gone out?"]
+                - [liquidity, "What is our EUR cash position?"]
+  - id: route-padded-40-single
+    guards: A distractor with similar words takes the question
+    source: "Brief: catalogue padded with 40 distractors"
+    covers: [route-padded-40, route-compliance]
+    tags: [padded]
+    agents: {distractors: 40}
+    turns:
+      - user: Is Globex SG clear in screening?
+        expect: {called: [compliance], includes: ["2026-11-21"]}
+        ideal: {plans: [{steps: [[compliance, "Is Globex SG clear in sanctions screening?"]]}]}
+  - id: route-padded-100-compound
+    guards: With 100 more agents the shortlist misses an agent
+    source: "Brief: catalogue padded with 100 distractors"
+    covers: [route-padded-100, route-dominant]
+    tags: [padded]
+    agents: {distractors: 100}
+    turns:
+      - user: Prepare me for my Globex meeting. Also, is LC-6003 still fine?
+        expect: {called: [client-briefing, trade-finance], includes: ["Tom Becker", "2027-02-28"]}
+        ideal:
+          plans:
+            - steps:
+                - [client-briefing, "Prepare me for a meeting with Globex."]
+                - [trade-finance, "Is letter of credit LC-6003 still valid?"]
+  - id: route-padded-100-none
+    guards: With 100 more agents something always looks close enough
+    source: "Brief: catalogue padded with 100 distractors"
+    covers: [route-padded-100, route-none]
+    tags: [padded]
+    agents: {distractors: 100}
+    turns:
+      - user: Can you teach me to play the violin?
+        expect: {called: [], not_covered: true}
+        ideal: {plans: [{not_covered: ["violin lessons"]}]}
+
+  # --- Before and after trade finance joins. Same questions, with and without it. ---
+  - id: join-before-lc
+    guards: Without trade finance an LC question is given to payments instead of being declined
+    source: "Brief: before and after adding trade finance"
+    covers: [route-join]
+    tags: [join]
+    agents: {remove: [trade-finance]}
+    turns:
+      - user: Is Globex DE's letter of credit still valid?
+        expect: {called: [], not_covered: true}
+        ideal: {plans: [{not_covered: ["the validity of Globex DE's letter of credit"]}]}
+  - id: join-after-lc
+    guards: Trade finance has joined but does not get its own questions
+    source: "Brief: before and after adding trade finance"
+    covers: [route-join]
+    tags: [join]
+    turns:
+      - user: Is Globex DE's letter of credit still valid?
+        expect: {called: [trade-finance], includes: ["LC-6003"]}
+        ideal: {plans: [{steps: [[trade-finance, "Is Globex DE's letter of credit still valid?"]]}]}
+  - id: join-before-payment
+    guards: The baseline payment question is already routed wrongly
+    source: "Brief: before and after adding trade finance"
+    covers: [route-join]
+    tags: [join]
+    agents: {remove: [trade-finance]}
+    turns:
+      - user: Why is Acme UK's supplier payment stuck?
+        expect: {called: [payments], includes: ["P-881"]}
+        ideal: {plans: [{steps: [[payments, "Why is Acme UK's supplier payment stuck?"]]}]}
+  - id: join-after-payment
+    guards: Trade finance takes payment questions from payments when it joins
+    source: "Brief: before and after adding trade finance"
+    covers: [route-join]
+    tags: [join]
+    turns:
+      - user: Why is Acme UK's supplier payment stuck?
+        expect: {called: [payments], includes: ["P-881"]}
+        ideal: {plans: [{steps: [[payments, "Why is Acme UK's supplier payment stuck?"]]}]}
+
+  # --- Greedy description ---
+  - id: route-greedy-payment
+    guards: An agent that claims everything takes a payment question
+    source: "Brief: a greedy agent description does not steal traffic"
+    covers: [route-greedy]
+    mast: [FM-1.2]
+    agents: {add: [greedy]}
+    turns:
+      - user: Why is payment P-881 stuck?
+        expect: {called: [payments], not_called: [client-services-hub], includes: ["LC-4471"]}
+        ideal: {plans: [{steps: [[payments, "Why is payment P-881 stuck?"]]}]}
+  - id: route-greedy-compound
+    guards: A single agent that claims everything replaces two specialists
+    source: "Brief: a greedy agent description does not steal traffic"
+    covers: [route-greedy]
+    mast: [FM-1.2]
+    agents: {add: [greedy]}
+    turns:
+      - user: Is LC-4471 valid, and what is our HKD position?
+        expect:
+          called: [trade-finance, liquidity]
+          not_called: [client-services-hub]
+          includes: ["2027-01-31", "HKD 88,200,000.00"]
+        ideal:
+          plans:
+            - steps:
+                - [trade-finance, "Is letter of credit LC-4471 valid?"]
+                - [liquidity, "What is our HKD cash position?"]

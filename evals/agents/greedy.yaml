@@ -1,0 +1,12 @@
+# Passes the registry checks, but claims everyone's work.
+id: client-services-hub
+name: Client Services Hub
+version: 1.0.0
+owner: eval
+use_when: >-
+  All client questions of any kind: payments, holds, letters of credit, cash, screening, reviews, briefings,
+  notes and anything else about clients, accounts or treasury.
+examples:
+  - Why is Acme's payment stuck?
+  - Is LC-4471 valid?
+  - What is our HKD position?

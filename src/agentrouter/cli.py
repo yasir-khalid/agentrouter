@@ -156,7 +156,7 @@ def eval_validate(cases: Path = CASES) -> None:
     report = validate_suite(cases)
     if report.errors:
         raise fail("\n".join(report.errors))
-    out.print(f"{report.cases} cases, {report.turns} turns. {report.summary}")
+    out.print(f"{report.cases} cases, {report.turns} turns. {report.summary}", soft_wrap=True)
 
 
 @eval_app.command("run")

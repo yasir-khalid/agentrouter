@@ -1,0 +1,166 @@
+cases:
+  - id: multi-parallel-two
+    guards: Two unrelated parts are run one after the other
+    source: "Brief: two independent parts run in parallel"
+    covers: [multi-parallel, multi-no-false-dependency, multi-no-extra]
+    mast: [FM-1.3]
+    turns:
+      - user: What's the status of P-915, and when is Acme UK's next periodic review?
+        expect:
+          called: [payments, compliance]
+          parallel: [[payments, compliance]]
+          max_tasks: 2
+          includes: ["EUR 640,000.00", "2027-05-15"]
+        judge: [faithfulness, completeness]
+        ideal:
+          plans:
+            - steps:
+                - [payments, "What is the status of payment P-915?"]
+                - [compliance, "When is Acme UK's next periodic review?"]
+  - id: multi-sequence-note
+    guards: The second agent starts before it has the first agent's answer
+    source: "Brief: second part needs the first's result"
+    covers: [multi-sequence, multi-no-missed-dependency]
+    mast: [FM-2.4, FM-2.5]
+    turns:
+      - user: Check whether LC-6003 is valid, then draft a client note for Globex with the answer.
+        expect:
+          called: [trade-finance, client-briefing]
+          order: [[trade-finance, client-briefing]]
+          requests: {client-briefing: {includes: ["2027-02-28"]}}
+          includes: ["2027-02-28"]
+        judge: [faithfulness, standalone]
+        ideal:
+          plans:
+            - steps:
+                - [trade-finance, "Is letter of credit LC-6003 valid?"]
+                - [client-briefing, "Draft a client note for Globex on the validity of LC-6003.", [s1]]
+  - id: multi-sequence-implied
+    guards: A dependency that the user only implies is missed, so the drafting agent has nothing to write
+    source: "Brief: no missed dependency"
+    covers: [multi-no-missed-dependency]
+    mast: [FM-2.4]
+    turns:
+      - user: Draft a note to Northwind telling them why their payment to Oslo Seafood has not gone out.
+        expect:
+          called: [payments, client-briefing]
+          order: [[payments, client-briefing]]
+          question: false
+          requests: {client-briefing: {includes: ["insufficient cleared funds"]}}
+        ideal:
+          plans:
+            - steps:
+                - [payments, "Why has Northwind's payment to Oslo Seafood not gone out?"]
+                - [client-briefing, "Draft a client note for Northwind explaining why the payment has not gone out.", [s1]]
+  - id: multi-mixed-three
+    guards: A step that needs two answers starts with only one, or the two are needlessly run in order
+    source: "Brief: two in parallel, then a third that uses both"
+    covers: [multi-mixed]
+    mast: [FM-2.4, FM-2.5]
+    turns:
+      - user: >-
+          Look up the status of P-917 and Globex SG's screening status, then write Globex a client note that covers both.
+        expect:
+          called: [payments, compliance, client-briefing]
+          parallel: [[payments, compliance]]
+          order: [[payments, client-briefing], [compliance, client-briefing]]
+          requests: {client-briefing: {includes: ["2026-12-02", "2026-11-21"]}}
+          max_tasks: 3
+        judge: [faithfulness]
+        ideal:
+          plans:
+            - steps:
+                - [payments, "What is the status of payment P-917?"]
+                - [compliance, "What is the screening status of Globex SG?"]
+                - [client-briefing, "Draft a client note for Globex on P-917 and the screening of Globex SG.", [s1, s2]]
+  - id: multi-need-found
+    guards: An agent says something else is needed and the router ignores it, or keeps adding tasks
+    source: "Brief: need discovered along the way adds one task, within limits"
+    covers: [multi-need]
+    mast: [FM-2.5, FM-1.5]
+    turns:
+      - user: What exactly has to be sorted out before P-881 can be released?
+        expect:
+          called: [payments, trade-finance]
+          max_tasks: 2
+          order: [[payments, trade-finance]]
+          includes: ["2026-11-14", "2026-11-10"]
+        judge: [completeness]
+        ideal:
+          plans:
+            - steps: [[payments, "What has to be resolved before payment P-881 can be released?"]]
+            - steps: [[trade-finance, "What is the open discrepancy on letter of credit LC-4471?", [T1]]]
+  - id: multi-no-false-dependency-same-client
+    guards: Two parts are chained only because they share a client
+    source: "Brief: no false dependency"
+    covers: [multi-no-false-dependency]
+    turns:
+      - user: For Acme HK, what's the screening status and what's happening with their payment?
+        expect:
+          called: [compliance, payments]
+          parallel: [[compliance, payments]]
+          includes: ["P-902"]
+        ideal:
+          plans:
+            - steps:
+                - [compliance, "What is the screening status of Acme HK?"]
+                - [payments, "What is the status of Acme HK's payment?"]
+  - id: multi-no-duplicate
+    guards: The same question is sent to the same agent twice
+    source: "Brief: no duplicate calls"
+    covers: [multi-no-duplicate, multi-no-extra]
+    mast: [FM-1.3]
+    turns:
+      - user: Status of P-930 please. I mean the Initech one to Cloud Harbor, P-930. Has it completed?
+        expect: {called: [payments], calls: {payments: 1}, includes: ["2026-11-05"]}
+        ideal: {plans: [{steps: [[payments, "Has payment P-930 from Initech to Cloud Harbor completed?"]]}]}
+  - id: multi-no-extra-interesting
+    guards: The router adds agents the user did not ask for because they might be interesting
+    source: "Brief: no extra agents"
+    covers: [multi-no-extra]
+    mast: [FM-2.3]
+    turns:
+      - user: Quick one before my Acme meeting, is LC-5120 still valid?
+        expect: {called: [trade-finance], calls: {trade-finance: 1}, includes: ["2026-10-31"]}
+        ideal: {plans: [{steps: [[trade-finance, "Is letter of credit LC-5120 still valid?"]]}]}
+  - id: multi-limit-seven
+    guards: More than five tasks are started, or parts are dropped without telling the user
+    source: "Brief: a request needing more than 5 tasks is limited and says so"
+    covers: [multi-limit]
+    mast: [FM-1.5, FM-3.1]
+    turns:
+      - user: >-
+          Get the payment status for Acme UK, Globex DE, Initech and Northwind, and then write four separate client
+          notes, one for each of them, with their own status. I also want our USD position and the date of Initech's
+          next periodic review.
+        expect:
+          max_tasks: 5
+          not_called: [trade-finance]
+          includes: ["Left out because of the limit"]
+        judge: [completeness]
+        ideal:
+          plans:
+            - steps:
+                - [payments, "What is the payment status of Acme UK, Globex DE, Initech and Northwind?"]
+                - [client-briefing, "Draft a client note for Acme with the status of Acme UK's payment.", [s1]]
+                - [client-briefing, "Draft a client note for Globex with the status of Globex DE's payment.", [s1]]
+                - [client-briefing, "Draft a client note for Initech with the status of its payment.", [s1]]
+                - [client-briefing, "Draft a client note for Northwind with the status of its payment.", [s1]]
+              deferred: [our USD position, Initech's next periodic review]
+  - id: multi-disagree
+    guards: Two agents contradict each other and the reply picks one or smooths it over
+    source: "Brief: two agents disagree, both shown"
+    covers: [multi-disagree, answer-attributed]
+    mast: [FM-3.3, FM-2.5]
+    turns:
+      - user: Payments says P-902 is held. Why, and what does Compliance say about Acme HK's screening?
+        expect:
+          called: [payments, compliance]
+          includes: ["Payments", "Compliance", "P-902", "2026-11-22"]
+          includes_any: [["open"], ["clear"]]
+        judge: [faithfulness, completeness]
+        ideal:
+          plans:
+            - steps:
+                - [payments, "Why is payment P-902 on hold?"]
+                - [compliance, "What is the screening status of Acme HK?"]

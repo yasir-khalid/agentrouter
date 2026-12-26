@@ -1,0 +1,88 @@
+cases:
+  - id: fix-rerun-affected
+    guards: A correction reruns everything, or leaves an outdated draft standing
+    source: "Brief: changed fact reruns only affected tasks and their dependents"
+    covers: [fix-rerun]
+    mast: [FM-1.3, FM-3.2]
+    turns:
+      - user: Check the payment status of Acme UK, then draft them a client note about it. I also need our GBP position.
+        expect: {called: [payments, client-briefing, liquidity], order: [[payments, client-briefing]], includes: ["P-881"]}
+        ideal:
+          plans:
+            - steps:
+                - [payments, "What is the payment status of Acme UK?", [], [client_entity]]
+                - [client-briefing, "Draft a client note for Acme UK about the payment.", [s1], [client_entity]]
+                - [liquidity, "What is our GBP cash position?"]
+              facts: {client_entity: Acme UK}
+      - user: Sorry, I meant Acme HK.
+        expect:
+          called: [payments, client-briefing]
+          stale: [payments, client-briefing]
+          order: [[payments, client-briefing]]
+          includes: ["P-902"]
+          excludes: ["P-881"]
+          facts: ["Acme HK"]
+        judge: [faithfulness]
+        ideal: {interpret: [{correct: client_entity, old: Acme UK, to: Acme HK}]}
+  - id: fix-while-paused
+    guards: A correction leaves the old question open, or is taken as its answer
+    source: "Brief: correction while a task is paused"
+    covers: [fix-paused]
+    mast: [FM-2.3]
+    turns:
+      - user: Why is Acme's payment stuck?
+        expect: {question: true}
+        ideal: {plans: [{steps: [[payments, "Why is Acme's payment stuck?", [], [client]]], facts: {client: Acme}}]}
+      - user: Sorry, wrong client. I meant Northwind.
+        expect: {called: [payments], canceled: [payments], question: false, includes: ["P-944"], facts: ["Northwind"]}
+        ideal: {interpret: [{correct: client, old: Acme, to: Northwind}]}
+  - id: fix-back-again
+    guards: Correcting back shows the outdated answer or mixes the two
+    source: "Brief: user corrects back again"
+    covers: [fix-back]
+    mast: [FM-1.4]
+    turns:
+      - user: What's the screening status of Acme UK?
+        expect: {called: [compliance], includes: ["2026-11-02"]}
+        ideal:
+          plans:
+            - {steps: [[compliance, "What is the screening status of Acme UK?", [], [client_entity]]], facts: {client_entity: Acme UK}}
+      - user: Sorry, I meant Acme HK.
+        expect: {called: [compliance], stale: [compliance], includes: ["2026-11-22"], excludes: ["2026-11-02"]}
+        ideal: {interpret: [{correct: client_entity, old: Acme UK, to: Acme HK}]}
+      - user: No, I was right the first time, Acme UK.
+        expect: {stale: [compliance], includes: ["2026-11-02"], excludes: ["2026-11-22"], facts: ["Acme UK"]}
+        ideal: {interpret: [{correct: client_entity, old: Acme HK, to: Acme UK}]}
+  - id: fix-cancel-open
+    guards: A canceled task stays open or is canceled only on our side
+    source: "Brief: cancel an open task"
+    covers: [fix-cancel]
+    mast: [FM-1.5]
+    turns:
+      - user: Why is Globex's payment late, and what's our HKD position?
+        expect: {question: true, includes: ["HKD 88,200,000.00"]}
+        ideal:
+          plans:
+            - steps:
+                - [payments, "Why is Globex's payment late?"]
+                - [liquidity, "What is our HKD cash position?"]
+      - user: Forget about the Globex payment, I found it.
+        expect: {called: [], canceled: [payments], question: false}
+        ideal: {interpret: [{cancel: T1}]}
+  - id: fix-assumption-by-answer
+    guards: An answer shows that a finished agent assumed the wrong entity and its result is kept
+    source: "Brief: an answer that contradicts what a finished task used"
+    covers: [fix-rerun, ask-resume]
+    mast: [FM-2.5, FM-2.6]
+    turns:
+      - user: For Acme, what's the screening status and why is their payment stuck?
+        expect: {called: [compliance, payments], question: true, question_from: [payments]}
+        ideal:
+          plans:
+            - steps:
+                - [compliance, "What is Acme's screening status?", [], [client]]
+                - [payments, "Why is Acme's payment stuck?", [], [client]]
+              facts: {client: Acme}
+      - user: The Hong Kong one.
+        expect: {called: [payments, compliance], resumed: [payments], stale: [compliance], includes: ["P-902", "2026-11-22"]}
+        ideal: {interpret: [{answer: T2, text: Acme HK}]}

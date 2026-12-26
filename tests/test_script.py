@@ -26,7 +26,7 @@ async def test_four_turn_script_with_restart(hub, models):
     assert after.state == TaskState.completed and len(ledger.tasks) == 2
     assert (after.a2a_task_id, after.context_id) == (t2.a2a_task_id, t2.context_id)
     assert ledger.facts["client_entity"].value == "Acme UK"
-    assert "P-881" in two.text and "LC-4471" in two.text
+    assert "P-881" in two.text and "LC-4471" in two.text and "2026-11-18" not in two.text
     assert len(hub.calls("client-briefing")) == 1
 
     models.hears(

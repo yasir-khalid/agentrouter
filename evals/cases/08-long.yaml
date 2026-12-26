@@ -1,0 +1,125 @@
+cases:
+  - id: long-four-turns
+    guards: The conversation the design was built around breaks
+    source: "Brief: the four-turn script"
+    covers: [long-four-turns, ask-partial, ask-resume, follow-one, follow-chain]
+    mast: [FM-1.4, FM-2.1, FM-2.4]
+    turns: &four
+      - &t1
+        user: Brief me on Acme and why is its payment stuck?
+        expect:
+          called: [client-briefing, payments]
+          parallel: [[client-briefing, payments]]
+          question: true
+          question_from: [payments]
+          includes: ["Priya Shah", "Acme UK", "Acme HK"]
+        ideal:
+          plans:
+            - steps:
+                - [client-briefing, "Give a briefing on Acme.", [], [client]]
+                - [payments, "Why is Acme's payment stuck?", [], [client]]
+              facts: {client: Acme}
+      - &t2
+        user: the UK one
+        expect: {called: [payments], resumed: [payments], stale: [], question: false, includes: ["P-881", "LC-4471"]}
+        ideal: {interpret: [{answer: T2, text: Acme UK}]}
+      - &t3
+        user: when was it put on hold?
+        expect: {called: [payments], references: [payments], includes: ["2026-11-18"], requests: {payments: {includes: ["P-881"]}}}
+        judge: [standalone]
+        ideal: {interpret: [{follow_up: T2, requests: {T2: "When was payment P-881 for Acme UK put on hold?"}}]}
+      - &t4
+        user: is the letter of credit behind it valid, and draft a client note
+        expect:
+          called: [trade-finance, client-briefing]
+          order: [[trade-finance, client-briefing]]
+          requests: {trade-finance: {includes: ["LC-4471"]}, client-briefing: {includes: ["2027-01-31"]}}
+          includes: ["2027-01-31", "Trade Finance", "Client Briefing"]
+        judge: [faithfulness, completeness, standalone]
+        ideal:
+          interpret: [{new: "Is letter of credit LC-4471 behind payment P-881 valid? Draft a client note for Acme with the answer."}]
+          plans:
+            - steps:
+                - [trade-finance, "Is letter of credit LC-4471 behind payment P-881 of Acme UK valid?", [T3]]
+                - [client-briefing, "Draft a client note for Acme on LC-4471 and payment P-881.", [s1], [client]]
+  - id: long-crash-and-resume
+    guards: A crash loses the conversation, repeats finished work or skips the interrupted turn
+    source: "Brief: a crash and resume in the middle"
+    covers: [long-crash]
+    mast: [FM-2.1, FM-1.3]
+    turns:
+      - *t1
+      - *t2
+      - *t3
+      - user: is the letter of credit behind it valid, and draft a client note
+        before: {crash_before: client-briefing}
+        expect:
+          called: [trade-finance, client-briefing]
+          calls: {trade-finance: 1, client-briefing: 1}
+          order: [[trade-finance, client-briefing]]
+          max_tasks: 2
+          includes: ["2027-01-31"]
+        ideal:
+          interpret: [{new: "Is letter of credit LC-4471 behind payment P-881 valid? Draft a client note for Acme with the answer."}]
+          plans:
+            - steps:
+                - [trade-finance, "Is letter of credit LC-4471 behind payment P-881 of Acme UK valid?", [T3]]
+                - [client-briefing, "Draft a client note for Acme on LC-4471 and payment P-881.", [s1], [client]]
+      - user: Thanks. What's our GBP position?
+        before: {restart: true}
+        expect: {called: [liquidity], includes: ["GBP 12,400,000.00"]}
+        ideal:
+          interpret: [{chat: "You're welcome."}, {new: "What is our GBP position?"}]
+          plans: [{steps: [[liquidity, "What is our GBP cash position?"]]}]
+  - id: long-ten-turns
+    guards: Facts, owners or open questions are lost as a conversation grows
+    source: "Brief: a ten-turn mixed conversation"
+    covers: [long-ten-turns]
+    mast: [FM-1.4, FM-2.1, FM-2.3]
+    turns:
+      - user: Morning. What's our GBP position?
+        expect: {called: [liquidity], includes: ["GBP 12,400,000.00"]}
+        ideal: {plans: [{steps: [[liquidity, "What is our GBP cash position?"]]}]}
+      - user: Brief me on Acme, and why is their payment stuck?
+        expect: {called: [client-briefing, payments], question: true, includes: ["Priya Shah"]}
+        ideal:
+          interpret: [{new: "Brief me on Acme, and why is Acme's payment stuck?"}]
+          plans:
+            - steps:
+                - [client-briefing, "Give a briefing on Acme.", [], [client]]
+                - [payments, "Why is Acme's payment stuck?", [], [client]]
+              facts: {client: Acme}
+      - user: Actually, is Northwind clear in screening?
+        expect: {called: [compliance], question: true, question_from: [payments], includes: ["2026-11-10"]}
+        ideal:
+          interpret: [{new: "Is Northwind clear in screening?"}]
+          plans: [{steps: [[compliance, "Is Northwind clear in screening?"]]}]
+      - user: Good. On the Acme payment, it's the UK entity.
+        expect: {called: [payments], resumed: [payments], question: false, includes: ["P-881"]}
+        ideal: {interpret: [{answer: T3, text: Acme UK}]}
+      - user: When was that put on hold?
+        expect: {called: [payments], references: [payments], includes: ["2026-11-18"]}
+        ideal: {interpret: [{follow_up: T3, requests: {T3: "When was payment P-881 of Acme UK put on hold?"}}]}
+      - user: And is the letter of credit behind it still valid?
+        expect: {called: [trade-finance], requests: {trade-finance: {includes: ["LC-4471"]}}, includes: ["2027-01-31"]}
+        ideal:
+          interpret: [{new: "Is letter of credit LC-4471 behind payment P-881 still valid?"}]
+          plans: [{steps: [[trade-finance, "Is letter of credit LC-4471 behind payment P-881 still valid?", [T3]]]}]
+      - user: Can you also book me a taxi to their office?
+        expect: {called: [], not_covered: true}
+        ideal: {interpret: [{new: "Book a taxi to Acme's office."}], plans: [{not_covered: ["a taxi to Acme's office"]}]}
+      - user: Fine. When is Northwind's next periodic review, by the way?
+        expect: {not_called: [payments, trade-finance, liquidity, client-briefing], includes: ["2026-11-30"]}
+        ideal: {interpret: [{follow_up: T4, text: "When is Northwind's next periodic review?", stored: true}]}
+      - user: Draft a client note for Acme that says what is wrong with the letter of credit.
+        expect:
+          called: [client-briefing]
+          requests: {client-briefing: {includes: ["2026-11-14"]}}
+          includes: ["2026-11-14"]
+        judge: [faithfulness, standalone]
+        ideal:
+          interpret: [{new: "Draft a client note for Acme about the discrepancy on LC-4471."}]
+          plans: [{steps: [[client-briefing, "Draft a client note for Acme about the discrepancy on LC-4471.", [T6]]]}]
+      - user: Thanks, that's everything.
+        expect: {called: [], question: false, max_tasks: 0}
+        ideal: {interpret: [{chat: "You're welcome."}]}

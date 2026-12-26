@@ -1,0 +1,101 @@
+# name | use when | example. The first N are added as extra agents.
+Card Disputes | Chargebacks and disputed card transactions of cardholders. | I do not recognise a charge on my card.
+FX Rates | Spot and forward exchange rates between two currencies. | What is EUR/USD trading at?
+Loan Servicing | Repayment schedules and balances of retail loans. | When is my next loan instalment?
+Mortgage Desk | Mortgage applications, valuations and offers. | Where is the Harris mortgage application?
+Travel Booking | Business travel: flights, hotels and rail. | Book me a train to Leeds on Monday.
+Expense Claims | Employee expense claims and reimbursements. | Has my October expense claim been approved?
+Payroll | Salaries, payslips and tax codes of employees. | Why is my payslip lower this month?
+Leave Planner | Holiday balances and leave requests of employees. | How many days of leave do I have left?
+Recruiting | Open roles, candidates and interview schedules. | Who is interviewing for the analyst role?
+Learning Hub | Training courses and mandatory learning. | Which courses are overdue for me?
+IT Service Desk | Laptops, passwords and software access. | My laptop will not start.
+Network Status | Office network and VPN incidents. | Is the VPN down?
+Facilities | Office repairs, cleaning and heating. | The heating on floor 3 is broken.
+Room Booking | Meeting rooms and desks. | Find a room for eight at noon.
+Visitor Passes | Building access for guests. | Register a visitor for tomorrow.
+Procurement | Purchase orders and supplier onboarding. | What is the status of PO 7781?
+Supplier Invoices | Invoices we owe to our own suppliers. | Has the invoice from the cleaning firm been approved?
+Contract Library | Signed contracts and their renewal terms. | Find our lease for the Leeds office.
+Legal Helpdesk | Requests for legal review of documents. | Can someone review this NDA?
+Policy Finder | Internal policies and procedures. | What is the gifts policy?
+Market Data | Prices and volumes of listed securities. | What did the FTSE close at?
+Equity Research | Analyst reports on listed companies. | Summarise the latest note on Shell.
+Bond Desk | Prices and yields of government and corporate bonds. | What is the yield on the 10 year gilt?
+Derivatives Booking | Capture and lifecycle of derivative trades. | Has swap 5512 been confirmed?
+Margin Calls | Collateral and margin calls on derivatives. | Is there a margin call outstanding on swap 5512?
+Fund Accounting | Net asset values of managed funds. | What was the NAV of the growth fund?
+Custody | Securities held in safekeeping and corporate actions. | Which dividends are due this week?
+Securities Settlement | Settlement of securities trades. | Did the gilt trade settle?
+Pension Admin | Employee pension contributions. | What is my pension contribution rate?
+Benefits | Employee health and life cover. | Am I covered for dental?
+Marketing Calendar | Campaign plans and launch dates. | When does the spring campaign start?
+Brand Assets | Logos, templates and brand rules. | Where is the new logo file?
+Social Media | Posts and mentions on social networks. | What are people saying about our launch?
+Press Office | Media enquiries and press releases. | Has the release on earnings gone out?
+Events Desk | Conferences and hospitality. | Who is attending the Berlin conference?
+Branch Finder | Branch locations and opening hours. | When does the Leeds branch open?
+ATM Status | Cash machines that are out of service. | Which cash machines are down in Leeds?
+Card Issuing | New and replacement cards. | Where is my replacement card?
+Rewards | Card points and redemption. | How many points do I have?
+Retail Onboarding | Opening accounts for individuals. | Where is my current account application?
+Credit Scoring | Credit scores of individual applicants. | What score did application 991 get?
+Collections | Overdue retail debts and payment plans. | Set up a plan for an overdue credit card.
+Fraud Alerts | Suspicious card and login activity of individuals. | Why was my card blocked abroad?
+Statement Archive | Copies of old retail account statements. | I need my statement from March.
+Tax Reporting | Tax forms issued to retail customers. | When will I get my interest certificate?
+Regulatory Filing | Submission dates of regulatory returns. | When is the next capital return due?
+Capital Planning | Regulatory capital ratios and plans. | What is our CET1 ratio?
+Model Inventory | Risk models and their validation status. | Is the PD model validated?
+Operational Risk | Operational incidents and losses. | How many incidents were logged in October?
+Internal Audit | Audit plans and open findings. | Which audit findings are overdue?
+Business Continuity | Continuity plans and test results. | When was the last failover test?
+Insurance | Our own insurance policies. | Is the office insured against flood?
+Sustainability | Our own emissions and targets. | What were our 2025 emissions?
+Property | Leases and floor plans of our offices. | How much space do we have in Leeds?
+Fleet | Company cars and mileage. | When is my car due for service?
+Catering | Lunch orders for meetings. | Order lunch for ten.
+Mail Room | Parcels and post. | Has my parcel arrived?
+Print Services | Large print jobs. | Print 200 brochures.
+Translation | Translating documents between languages. | Translate this letter into German.
+Transcription | Transcripts of recorded calls. | Transcribe the call from Tuesday.
+Survey Tool | Employee and customer surveys. | What was the response rate last quarter?
+Data Catalogue | Datasets and their owners. | Who owns the trades table?
+Report Builder | Building dashboards from datasets. | Make a chart of headcount by team.
+Release Calendar | Software release dates and freezes. | When is the year-end change freeze?
+Incident Manager | Major technology incidents. | Is there an open P1?
+Code Search | Finding code in our repositories. | Where is the login code?
+Cloud Costs | Spend on cloud services. | What did we spend on storage in October?
+Access Requests | Requests for system permissions. | Give me access to the reporting tool.
+Secrets Vault | Rotation dates of technical credentials. | When does the database password rotate?
+Test Data | Synthetic data for software tests. | Generate 100 test customers.
+Vendor Risk | Risk assessments of technology suppliers. | Has the new cloud supplier been assessed?
+Software Licences | Licences and renewals of software. | How many design tool licences do we have?
+Org Chart | Teams and reporting lines of employees. | Who runs the Leeds office?
+Employee Directory | Contact details of employees. | What is the extension of the front desk?
+Performance Reviews | Appraisals of employees. | When is my appraisal?
+Equity Awards | Employee share plans. | When do my shares vest?
+Relocation | Moving employees between offices. | What support is there for moving to Dublin?
+Volunteering | Volunteer days and charities. | Which charities can I volunteer for?
+Wellbeing | Employee wellbeing support. | How do I reach the support line?
+Library | Books and journals. | Do we have a copy of this book?
+Weather Desk | Weather forecasts for office locations. | Will it rain in Leeds?
+News Digest | Summaries of general news. | What are the main headlines?
+Commodity Prices | Prices of metals and energy. | What is copper trading at?
+Shipping Tracker | Positions of vessels and containers. | Where is the vessel Northern Star?
+Customs Codes | Tariff codes of goods. | What is the tariff code for steel pipe?
+Economic Calendar | Dates of economic data releases. | When is the next inflation print?
+Country Risk | Risk ratings of countries. | What is the rating of Brazil?
+Sector Outlook | Outlooks for industries. | What is the outlook for retail?
+Merger Desk | Mergers and acquisitions mandates. | Which mandates closed this year?
+Equity Issuance | Share offerings we are running. | When does the offering price?
+Debt Issuance | Bond offerings we are running. | Who is on the syndicate?
+Private Wealth | Portfolios of private individuals. | How is my portfolio doing?
+Trust Services | Trusts and estates. | Who are the trustees of the Hall trust?
+Student Accounts | Accounts for students. | What do I need to open a student account?
+Small Business Loans | Loans to sole traders. | Can a bakery get a loan?
+Merchant Terminals | Card terminals in shops. | My card terminal is offline.
+Online Banking Help | Help with the retail banking app. | I cannot log in to the app.
+Complaints | Complaints from retail customers. | What is the status of my complaint?
+Coin Orders | Coin and note orders from shops. | Order coins for the till.
+Safe Deposit | Safe deposit boxes. | When can I visit my box?

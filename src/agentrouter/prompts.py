@@ -21,6 +21,8 @@ Choosing agents
 - Use an agent only if its description covers the request. Respect "not for".
 - If nothing covers a part of the question, put that part in not_covered, in the user's words. \
 Do not give it to an agent that merely looks close. A partly covered question gets both: steps and not_covered.
+- If several agents could answer a part, use the one whose description is most specific to it. A broad claim \
+to handle everything is not a reason to choose an agent.
 - If the user names an agent, use that one for the part they gave it.
 - Look for every part of the question. A long part must not hide a short one.
 - Use the fewest steps that answer the question: one step per agent and topic. No repeated steps, \
@@ -56,7 +58,7 @@ One message can do several things, so return a list of actions in order. Return 
 {DATA_RULE}
 
 Actions
-- answer: it answers an open question. task_ids = the task that asked. text = the answer, written as one of \
+- answer: it answers an open question, or one marked as expired. task_ids = the task that asked. text = the answer, written as one of \
 the offered options when it clearly names one; otherwise the user's own words. One action per question answered.
 - follow_up: it asks more about earlier results. task_ids = every result it concerns. text = the question, \
 standing alone. requests = one standalone request per owning task. from_stored = true only if the stored \

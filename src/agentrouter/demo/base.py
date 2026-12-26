@@ -4,6 +4,7 @@ import asyncio
 import json
 import re
 from collections import defaultdict
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -124,6 +125,7 @@ class FaultBoard:
 
     def __init__(self):
         self._modes: dict[str, dict[str, Any]] = {}
+        self.delay = 0.0  # added to every call, so that overlap can be measured
         self.calls: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
     def set(self, agent_id: str, mode: str, times: int | None = None, seconds: float = 0.3) -> None:
@@ -197,8 +199,7 @@ class DemoExecutor(AgentExecutor):
                 )
             )
         await updater.start_work()
-        if mode in {"timeout", "slow"}:
-            await asyncio.sleep(seconds)
+        await asyncio.sleep(self.faults.delay + (seconds if mode in {"timeout", "slow"} else 0))
         asked = await self._asked(context)
         outcome: Outcome
         if mode == "fail":
@@ -307,12 +308,18 @@ def build_app(agent_id: str, name: str, description: str, url: str, handler, fau
             return JSONResponse({"error": str(exc)}, 400)
         return JSONResponse({"agent": agent_id, "mode": body.get("mode")})
 
+    @asynccontextmanager
+    async def lifespan(_):
+        yield
+        await a2a.aclose()
+
     app = Starlette(
+        lifespan=lifespan,
         routes=[
             *create_agent_card_routes(card),
             *create_jsonrpc_routes(a2a, "/a2a"),
             Route("/_demo/fault", set_fault, methods=["POST"]),
-        ]
+        ],
     )
 
     async def with_http_faults(scope, receive, send):
@@ -326,4 +333,5 @@ def build_app(agent_id: str, name: str, description: str, url: str, handler, fau
             return
         await app(scope, receive, send)
 
+    with_http_faults.aclose = a2a.aclose  # in-memory use has no lifespan
     return with_http_faults
